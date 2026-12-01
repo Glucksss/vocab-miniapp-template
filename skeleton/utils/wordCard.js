@@ -38,7 +38,9 @@ function expand(row) {
     w: row[0],
     p: row[1] || '',
     cn: row[2] || '',
-    en: row[3] || '',
+    // 分包 en 取自 ECDICT 第一义项，与高中中文释义大量错配（a=罗马字母、brave=印第安勇士等）。
+    // 宁可少显示，也不给用户看错译，故统一不展示英文释义。
+    en: '',
     collocations: (row[4] || []).map(function (c) { return { en: c[0], cn: c[1] }; }),
     synonyms: row[5] || [],
     source: 'ECDICT(MIT) · 词表 · 人工核对',
@@ -46,7 +48,10 @@ function expand(row) {
 }
 
 // 注册主包本地数据（启动时）
-Object.keys(localDetails).forEach(function (k) { cache[k] = localDetails[k]; });
+// 英文释义统一不展示：分包 en 来自 ECDICT 第一义项错配多，主包人工 en 再准也保持口径一致。
+Object.keys(localDetails).forEach(function (k) {
+  cache[k] = Object.assign({}, localDetails[k], { en: '' });
+});
 
 // 精简串解包："搭配EN=中文|搭配EN=中文" / "同义1,同义2"
 function expandLite(w, collStr, synStr) {
@@ -72,8 +77,11 @@ richLite.forEach(function (r) {
 levels.forEach(function (lv) {
   (lv.w || []).forEach(function (row) {
     if (!row || !row[0] || !cache[row[0]]) return;
-    if (!cache[row[0]].cn) cache[row[0]].cn = row[2] || '';
-    if (!cache[row[0]].p) cache[row[0]].p = row[1] || '';
+    if (!cache[row[0]].cn && row[2]) cache[row[0]].cn = row[2];
+    // 音标：跳过历史遗留的 'null' 字面量；同形词后一条有音标时也能补齐
+    if (!cache[row[0]].p && row[1] && row[1] !== 'null' && row[1] !== 'undefined') {
+      cache[row[0]].p = row[1];
+    }
   });
 });
 
@@ -109,6 +117,30 @@ function registerRows(rows) {
   });
 }
 
+// 分包补充数据：同义词 + 固定搭配，均双源核对，只补缺的词。
+// 在分包加载成功后并入，不占主包；预览环境加载不了分包时静默跳过。
+let addMerged = false;
+function mergeAdd() {
+  if (addMerged) return;
+  addMerged = true;
+  let synDict, collDict;
+  try { synDict = require('../pkgWordA/data/syn_add.js'); } catch (e) {}
+  try { collDict = require('../pkgWordA/data/coll_add_ext.js'); } catch (e) {}
+  Object.keys(synDict || {}).forEach(function (w) {
+    const d = cache[w] || basic[w];
+    if (!d || (d.synonyms || []).length) return; // 已有同义词不覆盖
+    d.synonyms = String(synDict[w] || '').split(',').filter(Boolean);
+  });
+  Object.keys(collDict || {}).forEach(function (w) {
+    const d = cache[w] || basic[w];
+    if (!d || (d.collocations || []).length) return; // 已有搭配不覆盖
+    d.collocations = String(collDict[w] || '').split('|').filter(Boolean).map(function (x) {
+      const p = x.indexOf('=');
+      return p < 0 ? { en: x, cn: '' } : { en: x.slice(0, p), cn: x.slice(p + 1) };
+    });
+  });
+}
+
 function loadPkg(path, done) {
   if (loadedPkg[path]) { done(true); return; }
   if (loadingPkg[path]) { loadingPkg[path].push(done); return; }
@@ -116,6 +148,8 @@ function loadPkg(path, done) {
   try {
     require(path, function (mod) {
       if (mod) registerRows(mod);
+      // 补充数据按词索引，跟册次无关；任一分包加载成功就并一次
+      mergeAdd();
       loadedPkg[path] = true;
       const cbs = loadingPkg[path] || [];
       delete loadingPkg[path];

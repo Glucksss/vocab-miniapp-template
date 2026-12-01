@@ -1,4 +1,5 @@
 const storage = require('../../utils/storage.js');
+const ad = require('../../utils/ad.js');
 
 // 「我的」Tab：宠物养成 + 装扮 + 图鉴 + 成长汇总。答题得成长值自动进化，能量喂食涨亲密。
 Page({
@@ -37,6 +38,7 @@ Page({
       ]},
     ],
     wishCount: 0,
+    shardAd: { count: 0, left: 2, max: 2 }, // 每日看视频领碎片状态
   },
 
   onShow() {
@@ -73,6 +75,7 @@ Page({
       cardTotal: storage.drawStatus().total,
       wishGroups: groups,
       wishCount: storage.wishCount(),
+      shardAd: storage.shardAdStatus(),
     });
   },
 
@@ -98,6 +101,19 @@ Page({
   // 页内切换（注意：这是页面内 tab，不是微信 TabBar）
   switchPetTab(e) {
     this.setData({ tab: e.currentTarget.dataset.tab });
+  },
+
+  // 看视频领装扮碎片：每天 2 次，每次 +1 片。只加速合成，不跳过学习、不产出成长/词卡。
+  shardByAd() {
+    if (this.data.shardAd.left <= 0) { this.showToast('今天已经领满啦，明天再来'); return; }
+    ad.show('bonus', () => {
+      const r = storage.claimShardByAd();
+      if (!r.ok) { this.showToast(r.msg); return; }
+      this.refresh();
+      this.showToast('碎片 +1，今天还可领 ' + r.left + ' 次');
+    }, () => {
+      this.showToast('当前环境暂不支持广告');
+    });
   },
 
   // 合成装扮：消耗碎片解锁
@@ -169,6 +185,7 @@ Page({
   // 成长汇总入口
   openAchieve() { wx.navigateTo({ url: '/pages/achieve/achieve' }); },
   openCards() { wx.navigateTo({ url: '/pages/cards/cards' }); },
+  openDataCenter() { wx.navigateTo({ url: '/pages/dataCenter/dataCenter' }); },
 
   showToast(msg) {
     this.setData({ toast: msg });

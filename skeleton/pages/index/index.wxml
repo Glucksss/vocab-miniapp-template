@@ -184,7 +184,8 @@
       <view class="src-row"><text class="src-k">译林词表</text><text class="src-v">来自「抗遗忘单词表」word.threeher.cn，依据 CC BY 4.0 授权，已整理改编</text></view>
       <view class="src-row"><text class="src-k">音标释义</text><text class="src-v">参考 ECDICT 开源词典（MIT 许可，© 2025 Linwei），保留来源署名</text></view>
       <view class="src-row"><text class="src-k">同义词</text><text class="src-v">由 Princeton WordNet 派生，遵循 WNL 许可</text></view>
-      <view class="src-row"><text class="src-k">语境题</text><text class="src-v">取自 ECDICT 真实英文释义，非真题原句</text></view>
+      <view class="src-row"><text class="src-k">英文释义关</text><text class="src-v">取自 ECDICT 真实英文释义，非真题原句</text></view>
+      <view class="src-row"><text class="src-k">真题语境关</text><text class="src-v">句子摘自历年高考真题阅读原文并注明年份地区，仅用于个人学习；如涉版权请联系下架</text></view>
       <view class="src-row"><text class="src-k">红利素材</text><text class="src-v">宠物立绘、地图与图标为 AI 生成或自主绘制</text></view>
       <view class="src-foot">本小程序为公益学习工具，仅供个人学习使用</view>
     </view>

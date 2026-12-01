@@ -32,7 +32,7 @@
 .pc-star { position: absolute; z-index: 0; pointer-events: none; line-height: 1; }
 .ps-w { color: #FFF6D8; text-shadow: 0 0 16rpx rgba(255,246,216,.85), 0 0 6rpx rgba(255,255,255,.6); }
 .ps-y { color: #F7D46A; text-shadow: 0 0 16rpx rgba(247,212,106,.9), 0 0 6rpx rgba(255,220,120,.7); }
-.ps-1 { left: 24rpx; top: 22rpx; font-size: 40rpx; }
+.ps-1 { left: 24rpx; top: 72rpx; font-size: 40rpx; }
 .ps-2 { right: 28rpx; bottom: 90rpx; font-size: 38rpx; }
 
 /* 内容层统一压住装饰 */

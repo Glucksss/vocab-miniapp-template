@@ -125,6 +125,7 @@ Page({
   openRecite() { wx.navigateTo({ url: '/pages/recite/recite' }); },
   openReview() { wx.navigateTo({ url: '/pages/review/review' }); },
   openContext() { wx.navigateTo({ url: '/pages/context/context' }); },
+  openContextReal() { wx.navigateTo({ url: '/pages/contextReal/contextReal' }); },
   openWrong() { wx.navigateTo({ url: '/pages/wrong/wrong' }); },
   comingSoon() {
     ui.notify(this, '更多玩法正在路上');

@@ -158,7 +158,7 @@
       <view class="wc-section">
         <view class="wc-section-title">📖 释义</view>
         <view class="wc-cn">{{detail.cn}}</view>
-        <view class="wc-en" wx:if="{{detail.en}}">{{detail.en}}</view>
+        <!-- 英文释义错配率高，统一不展示 -->
       </view>
 
       <view class="wc-section">
@@ -173,7 +173,7 @@
       </view>
 
       <view class="wc-section">
-        <view class="wc-section-title">🔁 同义替换</view>
+        <view class="wc-section-title">🔁 近义词参考</view>
         <view class="wc-syns">
           <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
         </view>

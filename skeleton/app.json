@@ -10,13 +10,15 @@
     "pages/review/review",
     "pages/achieve/achieve",
     "pages/context/context",
+    "pages/contextReal/contextReal",
     "pages/cards/cards",
     "pages/pet/pet",
     "pages/map/map",
     "pages/chapter/chapter",
     "pages/practice/practice",
     "pages/treasure/treasure",
-    "pages/recite/recite"
+    "pages/recite/recite",
+    "pages/dataCenter/dataCenter"
   ],
   "tabBar": {
     "color": "#8A8F99",
@@ -42,12 +44,6 @@
       "pages": ["load"]
     }
   ],
-  "plugins": {
-    "WechatSI": {
-      "version": "0.3.6",
-      "provider": "wx069ba97219f66d99"
-    }
-  },
   "preloadRule": {
     "pages/index/index": {
       "network": "all",

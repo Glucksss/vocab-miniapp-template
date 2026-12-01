@@ -105,7 +105,7 @@
         <view class="card-body">
           <view class="card-title">第{{item.no}}关 · {{item.name}}</view>
           <view class="card-words" wx:if="{{!item.boss}}">{{item.words}} 词 · ⭐ {{item.stars}}/{{item.max}}</view>
-          <view class="card-words" wx:else>语境辨析 · 综合挑战</view>
+          <view class="card-words" wx:else>真题语境 · 综合挑战</view>
           <view class="card-progress" wx:if="{{!item.boss}}">
             <view class="card-progress-fill" style="width: {{item.pct}}%"></view>
           </view>
@@ -152,7 +152,7 @@
   </view>
 
   <!-- 线头终极宝箱弹窗：锁定 / 已解锁待开 / 开箱成功 / 回看 四态 -->
-  <view class="chest-mask" wx:if="{{showUltimate && ultimateDlg}}">
+  <view class="chest-mask" wx:if="{{showUltimate && ultimateDlg}}" bindtap="closeUltimate">
     <view class="chest-dlg" catchtap="">
       <view class="cd-head {{ultimateDlg.win ? '' : 'cd-head-lose'}}">
         <text class="cd-title">{{ultimateDlg.title}}</text>

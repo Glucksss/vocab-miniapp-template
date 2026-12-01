@@ -96,6 +96,7 @@
 .list-icon { width: 68rpx; height: 68rpx; border-radius: 20rpx; display: flex; align-items: center; justify-content: center; font-size: 34rpx; margin-right: 18rpx; background: #EEEDFE; flex-shrink: 0; }
 .list-icon-red { background: #FCEBEB; }
 .list-recite .list-icon { background: #EEEDFE; }
+.list-context-real .list-icon { background: #FFF3D0; }
 .list-text { flex: 1; display: flex; flex-direction: column; }
 .list-title { font-size: 25rpx; font-weight: 700; color: #2B2456; }
 .list-desc { margin-top: 6rpx; font-size: 20rpx; color: #8A86A8; }

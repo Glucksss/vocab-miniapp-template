@@ -11,9 +11,11 @@
   { "id": "wrong",    "name": "错词本（清单+查看词卡）", "page": "pages/wrong/wrong", "core": false, "entry": ["我的/错词本入口"], "depends": ["storage", "tts", "wordCard"] },
   { "id": "review",   "name": "遗忘曲线复习",   "page": "pages/review/review",     "core": false, "entry": ["practice.wxml 更多玩法 openReview", "index.wxml 复习卡"], "depends": ["quiz", "storage", "tts", "ui"] },
   { "id": "achieve",  "name": "收集与成就",     "page": "pages/achieve/achieve",   "core": false, "entry": ["我的/成就入口"], "depends": ["storage", "tts"] },
-  { "id": "context",  "name": "语境辨析关",     "page": "pages/context/context",   "core": false, "entry": ["practice.wxml 更多玩法 openContext"], "depends": ["storage", "tts", "ui"] },
+  { "id": "context",  "name": "语境辨析关（英文释义）", "page": "pages/context/context", "core": false, "entry": ["practice.wxml 更多玩法 openContext"], "depends": ["storage", "tts", "ui"] },
+  { "id": "contextReal", "name": "真题语境关（句子挖空）", "page": "pages/contextReal/contextReal", "core": false, "entry": ["practice.wxml 真题语境关", "map.wxml 第五关"], "depends": ["storage", "tts", "ui", "wordCard", "ad"] },
   { "id": "cards",    "name": "单词盲盒抽卡",   "page": "pages/cards/cards",       "core": false, "entry": ["宝箱页/抽卡入口"], "depends": ["storage", "ad", "tts", "ui"] },
   { "id": "map",      "name": "大地图册次路线", "page": "pages/map/map",           "core": false, "entry": ["首页/游戏大地图卡片", "practice.wxml goChallenge"], "depends": ["storage", "quiz", "volPicker", "ui"] },
   { "id": "chapter",  "name": "五步闯关+开箱",  "page": "pages/chapter/chapter",    "core": false, "entry": ["map.wxml 关卡卡片"], "depends": ["quiz", "storage", "tts", "ad", "volPicker", "wordCard", "ui"] },
-  { "id": "recite",   "name": "安静背诵（翻卡自评）", "page": "pages/recite/recite", "core": false, "entry": ["practice.wxml 更多玩法 openRecite"], "depends": ["quiz", "storage", "tts", "volPicker", "ui"] }
+  { "id": "recite",   "name": "安静背诵（翻卡自评）", "page": "pages/recite/recite", "core": false, "entry": ["practice.wxml 更多玩法 openRecite"], "depends": ["quiz", "storage", "tts", "volPicker", "ui"] },
+  { "id": "dataCenter", "name": "数据与隐私（三级重置）", "page": "pages/dataCenter/dataCenter", "core": false, "entry": ["pet.wxml 数据与隐私"], "depends": ["storage", "ui"] }
 ]

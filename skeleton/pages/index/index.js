@@ -219,7 +219,7 @@ Page({
   openReview() { wx.navigateTo({ url: '/pages/review/review' }); },
   openCards() { wx.navigateTo({ url: '/pages/cards/cards' }); },
   openAchieve() { wx.navigateTo({ url: '/pages/achieve/achieve' }); },
-  openContext() { wx.navigateTo({ url: '/pages/context/context' }); },
+  openContext() { wx.navigateTo({ url: '/pages/contextReal/contextReal' }); },
   goWrong() { wx.navigateTo({ url: '/pages/wrong/wrong' }); },
 
   onShareAppMessage() {

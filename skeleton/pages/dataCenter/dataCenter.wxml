@@ -1,0 +1,73 @@
+<view class="page">
+  <view class="head-card">
+    <text class="head-title">数据与隐私</text>
+    <text class="head-desc">数据只存在这台设备上，不会上传。重置前先看清每一项会清掉什么。</text>
+  </view>
+
+  <view class="snap-card">
+    <text class="snap-title">当前存档</text>
+    <view class="snap-grid">
+      <view class="snap-item"><text class="snap-num">{{snapshot.stars}}</text><text class="snap-label">⭐ 星星</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.words}}</text><text class="snap-label">📖 学过的词</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.wrong}}</text><text class="snap-label">📕 错词</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.exp}}</text><text class="snap-label">🌱 成长值</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.energy}}</text><text class="snap-label">⚡ 能量</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.shards}}</text><text class="snap-label">💎 碎片</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.badges}}</text><text class="snap-label">🏅 徽章</text></view>
+      <view class="snap-item"><text class="snap-num">{{snapshot.cards}}</text><text class="snap-label">🎴 词卡</text></view>
+    </view>
+  </view>
+
+  <view class="section-label">选择要重置的范围</view>
+
+  <view class="reset-card rc-{{item.tone}}" wx:for="{{levels}}" wx:key="key">
+    <view class="rc-head">
+      <text class="rc-tag">{{item.tag}}</text>
+      <text class="rc-title">{{item.title}}</text>
+      <text class="rc-desc">{{item.desc}}</text>
+    </view>
+    <view class="rc-cols">
+      <view class="rc-col rc-clear">
+        <text class="rc-col-title">✕ 会清空</text>
+        <text class="rc-line" wx:for="{{item.clear}}" wx:for-item="line" wx:key="*this">{{line}}</text>
+      </view>
+      <view class="rc-col rc-keep">
+        <text class="rc-col-title">✓ 会保留</text>
+        <text class="rc-line" wx:for="{{item.keep}}" wx:for-item="line" wx:key="*this">{{line}}</text>
+      </view>
+    </view>
+    <view class="rc-btn" data-key="{{item.key}}" bindtap="openReset">{{item.action}} →</view>
+  </view>
+
+  <view class="foot-tip">重置不可撤销。如果只是想少看已掌握的词，可以在练习设置里开启「只练未掌握」，不必清空数据。</view>
+
+  <!-- 确认弹层：页面内实现，应用卡预览也能正常用 -->
+  <view class="mask" wx:if="{{confirm}}" bindtap="closeReset">
+    <view class="dlg" catchtap="noop">
+      <view class="dlg-tag dlg-{{confirm.tone}}">{{confirm.tag}}</view>
+      <text class="dlg-title">确定{{confirm.action}}？</text>
+      <text class="dlg-warn">这个操作不可撤销，清空后找不回来。</text>
+
+      <view class="dlg-cols">
+        <view class="dlg-col">
+          <text class="dlg-col-title">✕ 会清空</text>
+          <text class="dlg-line" wx:for="{{confirm.clear}}" wx:for-item="line" wx:key="*this">{{line}}</text>
+        </view>
+        <view class="dlg-col">
+          <text class="dlg-col-title">✓ 会保留</text>
+          <text class="dlg-line" wx:for="{{confirm.keep}}" wx:for-item="line" wx:key="*this">{{line}}</text>
+        </view>
+      </view>
+
+      <view class="dlg-input-wrap" wx:if="{{confirm.level === 3}}">
+        <text class="dlg-input-label">请输入「重置」二字确认</text>
+        <input class="dlg-input" value="{{inputValue}}" bindinput="onInput" placeholder="在这里输入：重置" maxlength="10" />
+      </view>
+
+      <view class="dlg-btns">
+        <view class="dlg-btn cancel" bindtap="closeReset">再想想</view>
+        <view class="dlg-btn confirm {{ready ? 'confirm-on' : 'confirm-off'}} {{confirm.tone}}" bindtap="{{ready ? 'doReset' : ''}}">确定{{confirm.action}}</view>
+      </view>
+    </view>
+  </view>
+</view>

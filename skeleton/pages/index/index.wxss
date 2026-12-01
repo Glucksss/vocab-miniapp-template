@@ -25,7 +25,7 @@
   box-shadow: 0 16rpx 44rpx rgba(16, 31, 71, 0.36);
 }
 .cc-glow { position: absolute; right: -70rpx; top: -90rpx; width: 280rpx; height: 280rpx; border-radius: 50%; background: rgba(120,150,230,0.10); }
-.cc-orbit { position: absolute; right: 20rpx; top: 108rpx; width: 170rpx; height: 76rpx; border: 1rpx dashed rgba(180,205,255,0.20); border-radius: 50%; transform: rotate(-16deg); }
+.cc-orbit { position: absolute; right: 20rpx; top: 90rpx; width: 170rpx; height: 76rpx; border: 1rpx dashed rgba(180,205,255,0.20); border-radius: 50%; transform: rotate(-16deg); }
 /* 星点 ✦✧ */
 .cc-star { position: absolute; color: #F5D77A; z-index: 0; }
 .cc-star-1 { top: 12rpx; left: 22rpx; font-size: 26rpx; }
@@ -39,7 +39,7 @@
 .cc-saturn { position: absolute; top: 20rpx; left: 210rpx; width: 40rpx; height: 40rpx; border-radius: 50%; background: #C9A2E8; z-index: 0; }
 .cc-saturn-ring { position: absolute; left: -12rpx; top: 13rpx; width: 64rpx; height: 16rpx; border: 3rpx solid #F5D77A; border-radius: 50%; transform: rotate(-22deg); }
 /* 卡通飞船：纯 CSS 拼装，位置在「下一站」行右侧，不压顶部册次名 */
-.cc-ship { position: absolute; right: 22rpx; top: 96rpx; width: 116rpx; height: 82rpx; z-index: 0; }
+.cc-ship { position: absolute; right: 22rpx; top: 78rpx; width: 116rpx; height: 82rpx; z-index: 0; }
 .cc-ship-body { position: absolute; left: 30rpx; top: 26rpx; width: 76rpx; height: 38rpx; background: #FFF3DF; border: 2rpx solid #F5D77A; border-radius: 50%; }
 .cc-ship-window { position: absolute; left: 68rpx; top: 32rpx; width: 23rpx; height: 23rpx; background: #3E7FC4; border: 3rpx solid #F5D77A; border-radius: 50%; }
 .cc-ship-glint { position: absolute; left: 74rpx; top: 37rpx; width: 7rpx; height: 7rpx; background: #CDEBFF; border-radius: 50%; }

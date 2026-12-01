@@ -193,25 +193,36 @@ function makeSpellQuestions(words, count) {
   return qs;
 }
 
-// 从错词本生成混合题
+// 从错词本生成混合题：选义题固定「看英文选中文」，拼写题固定「看中文拼写」，不做方向切换。
 function makeBossQuestions(wrongWords, count) {
   const qs = [];
   const n = Math.min(count, wrongWords.length);
   shuffle(wrongWords).slice(0, n).forEach(function (ww, i) {
     const ans = { w: ww.w, p: ww.p || '', m: ww.m || '', fromWrong: !!ww.fromWrong };
     if (i % 2 === 0) {
-      // 选义题
+      // 选义题：固定「看英文单词选中文释义」，8 个中文短释义选项排满 2 列 4 行 Boss 技能盘。
+      // 判题 key（w / answer）仍是英文原词，options 只多一个 label 展示字段，错词本/复习口径不变。
       const pool = [];
       for (let k = 0; k < levels.length && pool.length < 30; k++) {
         pool.push.apply(pool, levels[k].w);
       }
-      // 8 个选项（1 答案 + 7 干扰）正好 2 列 4 行排满 Boss 技能盘
-      let distract = shuffle(pool.filter(function (x) { return x[0] !== ans.w; })).slice(0, 7).map(toWord);
+      const rightLabel = shortMeaning(ans.m);
+      const seenB = {};
+      seenB[rightLabel] = true;
+      const distract = [];
+      shuffle(pool).forEach(function (x) {
+        if (distract.length >= 7) return;
+        const sm = shortMeaning(x[2]);
+        if (!x[0] || x[0] === ans.w || !sm || seenB[sm]) return;
+        seenB[sm] = true;
+        distract.push({ w: x[0], label: sm });
+      });
       qs.push({
         type: 'choice',
-        q: ans.m,
-        answer: ans.w,
-        options: shuffle([ans].concat(distract)),
+        q: ans.w,              // 题干：英文单词
+        answer: ans.w,         // 判题 key：英文原词
+        meaning: ans.m,        // 完整释义，反馈与错词本用
+        options: shuffle([{ w: ans.w, label: rightLabel }].concat(distract)),
         phonetic: ans.p,
         word: ans,
       });
@@ -229,6 +240,83 @@ function makeBossQuestions(wrongWords, count) {
     }
   });
   return qs;
+}
+
+// 全词库扁平缓存（首次调用时构建），供干扰项不足时补足
+let _allWords = null;
+function allWordsCache() {
+  if (_allWords) return _allWords;
+  const all = [];
+  for (let i = 0; i < levels.length; i++) all.push.apply(all, levels[i].w || []);
+  _allWords = all;
+  return all;
+}
+
+// 自适应方向选义题：按"练过次数 n"决定看英文还是看中文。
+//   n < 3（生词）→ 看英文选中文（认词，降低门槛）
+//   n >= 3（熟词）→ 看中文选英文（主动回忆，记得更牢）
+// 关键：q 永远是中文释义、answer 永远是英文原词、options[].w 永远是英文原词。
+//       错词本/图鉴/复习记录全用 q/answer，判题用 w/answer，故这些字段一律不动。
+//       只新增 stem（题干显示文本）和 label（选项显示文本）两个纯展示字段。
+function makeAdaptiveChoiceQuestions(words, count, pool, familiarSet, opts) {
+  const base = pool || words;
+  const o = opts || {};
+  const need = o.distractCount || 8;   // 干扰项个数：九宫格8，选义列表3，Boss可传7
+  const qs = [];
+  const picked = shuffle(words).slice(0, count);
+  picked.forEach(function (item) {
+    const ans = toWord(item);
+    const familiar = !!familiarSet[ans.w];
+    // 词库跨册存在同形词，干扰项先按英文词去重，避免选项里出现两个一样的词
+    const seenW = {};
+    seenW[ans.w] = true;
+    const uniq = base.filter(function (x) {
+      if (!x[0] || seenW[x[0]]) return false;
+      seenW[x[0]] = true;
+      return true;
+    });
+    let distract = shuffle(uniq).slice(0, need);
+    if (distract.length < need) {
+      const all = shuffle(allWordsCache());
+      distract = distract.concat(all.filter(function (x) {
+        return x[0] !== ans.w && seenW[x[0]] !== true && (seenW[x[0]] = true);
+      }).slice(0, need - distract.length));
+    }
+    const cap = o.labelCap || 16;
+    const options = shuffle([ans].concat(distract.map(toWord))).map(function (w) {
+      // 熟词：选项显示英文原词（看中选英）；生词：选项显示中文短释义（看英选中）
+      const label = familiar ? w.w : shortMeaning(w.m, cap);
+      return { w: w.w, p: w.p, m: w.m, label: label, short: shortMeaning(w.m, cap) };
+    });
+    // 生词模式的中文短释义可能重复（不同词同义），去重保证唯一可辨
+    if (!familiar) {
+      const seen = {};
+      options.forEach(function (op) {
+        if (seen[op.label]) op.label = op.label + ' ' + op.w;
+        seen[op.label] = true;
+      });
+    }
+    qs.push({
+      q: ans.m,                                   // 恒定：中文释义，供记录/朗读
+      answer: ans.w,                              // 恒定：英文原词，判题 key
+      phonetic: ans.p,
+      stem: familiar ? shortMeaning(ans.m, o.stemCap || 16) : ans.w,  // 题干显示
+      dir: familiar ? 'recall' : 'recognition',   // recall=看中选英, recognition=看英选中
+      options: options,
+    });
+  });
+  return qs;
+}
+
+// 从图鉴收集记录构造熟悉度集合：练过 >=3 次视为熟词
+function familiarFromStorage(storage) {
+  const set = {};
+  try {
+    (storage.getCollected() || []).forEach(function (c) {
+      if ((c.n || 0) >= 3) set[c.w] = true;
+    });
+  } catch (e) {}
+  return set;
 }
 
 // 全局随机词（限时风暴用）：先按单词去重，避免同一局出现重复题
@@ -250,4 +338,5 @@ module.exports = {
   shuffle, getLevel, levelCount, levelWords, toWord,
   makeChoiceQuestions, makeSpellQuestions, makeBossQuestions, randomPool,
   shortMeaning, makeReverseChoiceQuestions, makeForwardChoiceQuestions, makeTypingQuestions,
+  makeAdaptiveChoiceQuestions, familiarFromStorage,
 };

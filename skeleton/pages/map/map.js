@@ -23,14 +23,17 @@ const CHEST_BALLS = [
   { unit: 4, tier: 4, icon: '👑', label: '传说箱', left: 183, top: 1576 },
 ];
 
-// BOSS 终极宝箱：橙线末端线头处，左右不动(x=217)，只上下微调压住橙线(y=1815)。
-// 球 96rpx(半径48)+脉冲1.05(有效50.4)，球底 1815+50.4=1865.4 < 图高1959，留93rpx，不撑开。
-const ULTIMATE_BALL = { left: 217, top: 1815 };
+// BOSS 终极宝箱：压在橙线末端线头处。图像扫描确认线头在原图 y≈1836px，
+// 换算 rpx(=1836×690/660)≈1919；球心取 1900，球底 1900+50.4=1950.4 < 图高1959（余 9rpx），
+// 既压住线头又留足余量不撑开滚动区。左右不动 x=217。map-canvas 另加 overflow:hidden 兜底防露白。
+const ULTIMATE_BALL = { left: 217, top: 1900 };
 
 const UNIT_NAMES = ['基础入门', '词块进阶', '语境突破', '高分冲刺'];
+// v8/v9 是平铺词库，地图切成 4 个虚拟段，文案叫「第N段」而不是「Unit N」
+const SEGMENT_NAMES = ['入门高频', '进阶高频', '冲刺高频', '压轴高频'];
 const UNIT_BADGES = ['🚀', '📚', '🔍', '⭐'];
-// 译林 7 册都是 4 单元结构，共用这套地图；v8/v9 是平铺关卡，不走地图。
-const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四'];
+// 译林 7 册是 4 单元结构；v8/v9 是平铺词库，按关卡顺序切 4 段复用同一套地图。
+const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
 const CARD_Y = [0.075, 0.265, 0.455, 0.645, 0.835]; // 5 张卡片纵向位置
 
 // 功能球都在卡片之间的空隙里（球 top=373/805/1161，卡片区间 95-225/499-629/904-1034/1309-1439/1714-1844），
@@ -59,7 +62,8 @@ Page(Object.assign({}, vp.behavior, {
   }),
 
   onLoad(options) {
-    const range = vp.init(this, options || {}, { maxVol: 7, minUnit: 1, noMixed: true });
+    // virtualUnits:true 让 v8/v9 平铺词库在地图里显示成 4 个虚拟段
+    const range = vp.init(this, options || {}, { maxVol: 9, minUnit: 1, noMixed: true, virtualUnits: true });
     this.volV = range.v;
     this.loadData();
   },
@@ -67,23 +71,29 @@ Page(Object.assign({}, vp.behavior, {
   // 大地图只选册次：点册次立即重绘（无单元概念，不同于答题页）
   switchVol(e) {
     const v = Number(e.currentTarget.dataset.v);
+    if (v < 1 || v > 9) return;
     this.setData({ activeVol: v, volOpen: false });
     this.applyRange(v, 0);
   },
 
   // 页内换册次：重绘地图并同步首页大地图册次
   applyRange(v, u) {
-    this.volV = v;
-    wx.setStorageSync('home_vol', v);
-    wx.setStorageSync('practice_vol', v);
+    const vv = (v >= 1 && v <= 9) ? v : 1;
+    this.volV = vv;
+    wx.setStorageSync('home_vol', vv);
+    wx.setStorageSync('practice_vol', vv);
     this.loadData();
   },
 
   loadData() {
-    const all = levels;
     const volV = this.volV || 1;
-    const globalIdx = [];
-    all.forEach(function (lv, i) { if (lv.v === volV) globalIdx.push(i); });
+    // 译林册用真实 u；v8/v9 平铺词库按关卡数据顺序切 4 个虚拟段。
+    // all/globalIdx 改为本册视图，i 即本册内索引，unitOf(i) 统一取（虚拟）段号。
+    const rows = vp.levelsWithUnit(volV, true);
+    const all = rows.map(function (r) { return r.lv; });
+    const globalIdx = rows.map(function (r, i) { return i; });
+    const unitOf = function (i) { return rows[i].u; };
+    const labelNames = volV >= 8 ? SEGMENT_NAMES : UNIT_NAMES;
 
     // 信息条：整本进度口径（已通关关数 / 单元数 / 总词数 / 百分比），全部按真实数据算
     let earned = 0;
@@ -98,7 +108,7 @@ Page(Object.assign({}, vp.behavior, {
       maxStars += 3;
       if (star > 0) cleared++;
       wordTotal += lv.w.length;
-      unitSet[lv.u] = true;
+      unitSet[unitOf(gi)] = true;
     });
     const total = globalIdx.length;
     const progress = total ? Math.round(cleared * 100 / total) : 0;
@@ -107,7 +117,7 @@ Page(Object.assign({}, vp.behavior, {
     // 4 个宝箱球：坐标已是卡片间隙中点的画布像素，直接用
     // cleared=该单元所有关卡是否都拿到星（即通关），用于点击时区分两态弹窗
     const chestBalls = CHEST_BALLS.map(function (f) {
-      const unitLevels = globalIdx.filter(function (gi) { return all[gi].u === f.unit; });
+      const unitLevels = globalIdx.filter(function (gi) { return unitOf(gi) === f.unit; });
       const cleared = unitLevels.length > 0 && unitLevels.every(function (gi) { return storage.getStar(all[gi].id) > 0; });
       const tierDef = storage.chestStatus().tiers[f.tier - 1] || {};
       let reward = '能量 +' + (tierDef.energy || 0);
@@ -143,7 +153,7 @@ Page(Object.assign({}, vp.behavior, {
     const cards = [];
     const firstUnclearedUnit = (function () {
       for (let u = 1; u <= 4; u++) {
-        const list = globalIdx.filter(function (gi) { return all[gi].u === u; });
+        const list = globalIdx.filter(function (gi) { return unitOf(gi) === u; });
         if (!list.length) continue;
         const cleared = list.every(function (gi) { return storage.getStar(all[gi].id) > 0; });
         if (!cleared) return u;
@@ -151,7 +161,7 @@ Page(Object.assign({}, vp.behavior, {
       return 0; // 4 个单元全通关
     })();
     for (let u = 1; u <= 4; u++) {
-      const list = globalIdx.filter(function (gi) { return all[gi].u === u; });
+      const list = globalIdx.filter(function (gi) { return unitOf(gi) === u; });
       if (!list.length) continue;
       const words = list.reduce(function (s, gi) { return s + all[gi].w.length; }, 0);
       const stars = list.reduce(function (s, gi) { return s + storage.getStar(all[gi].id); }, 0);
@@ -162,7 +172,7 @@ Page(Object.assign({}, vp.behavior, {
       const allCleared = list.every(function (gi) { return storage.getStar(all[gi].id) > 0; });
       cards.push({
         no: u,
-        name: UNIT_NAMES[pos],
+        name: labelNames[pos],
         badge: UNIT_BADGES[pos],
         words: words,
         stars: stars,
@@ -213,7 +223,7 @@ Page(Object.assign({}, vp.behavior, {
   openUnit(e) {
     const unit = Number(e.currentTarget.dataset.unit);
     if (unit === 0) {
-      wx.navigateTo({ url: '/pages/context/context' });
+      wx.navigateTo({ url: '/pages/contextReal/contextReal' });
       return;
     }
     wx.navigateTo({ url: '/pages/chapter/chapter?v=' + (this.volV || 1) + '&u=' + unit });
@@ -279,7 +289,7 @@ Page(Object.assign({}, vp.behavior, {
         title: '闯关未成功',
         rows: [
           { icon: '🔒', text: '神秘礼物：BOSS 关满星后揭晓' },
-          { icon: '💡', text: '提示：语境辨析关 15 题全对即可解锁' },
+          { icon: '💡', text: '提示：真题语境关 15 题全对即可解锁' },
         ],
       };
     }
@@ -348,7 +358,7 @@ Page(Object.assign({}, vp.behavior, {
 
   ultimateGoBattle() {
     this.setData({ showUltimate: false });
-    wx.navigateTo({ url: '/pages/context/context' });
+    wx.navigateTo({ url: '/pages/contextReal/contextReal' });
   },
   ultimateGoCards() {
     this.setData({ showUltimate: false });

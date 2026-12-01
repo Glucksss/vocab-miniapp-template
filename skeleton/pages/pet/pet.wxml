@@ -60,7 +60,7 @@
     </view>
     <view class="hunger-actions">
       <button class="hunger-go" bindtap="goReview" wx:if="{{pet.hunger.due > 0}}">去复习喂它 →</button>
-      <view class="vac-toggle {{pet.hunger.vac ? 'vac-on' : ''}}" bindtap="onVacMode">{{pet.hunger.vac ? '☑ 托管中（假期免打扰）' : '☐ 开启托管（假期免打扰）'}}</view>
+      <view class="vac-toggle {{pet.hunger.vac ? 'vac-on' : ''}}" bindtap="onVacMode">{{pet.hunger.vac ? '☑ 托管中 · 免打扰' : '☐ 开启托管 · 免打扰'}}</view>
     </view>
   </view>
 
@@ -93,6 +93,7 @@
   <view class="mine-links">
     <view class="mine-link" bindtap="openAchieve"><text class="ml-icon">🏅</text><text class="ml-name">成就徽章</text><text class="ml-arrow">›</text></view>
     <view class="mine-link" bindtap="openCards"><text class="ml-icon">🎴</text><text class="ml-name">词卡收藏 {{cardTotal}}</text><text class="ml-arrow">›</text></view>
+    <view class="mine-link" bindtap="openDataCenter"><text class="ml-icon">⚙️</text><text class="ml-name">数据与隐私</text><text class="ml-arrow">›</text></view>
   </view>
 
   <!-- Tab -->
@@ -147,6 +148,11 @@
       </view>
     </view>
     <view class="equip-tip">开通关宝箱得碎片 → 合成装扮 → 穿戴后答题多攒能量。只提速，不卡关。</view>
+    <view class="shard-ad-btn" wx:if="{{shardAd.left > 0}}" bindtap="shardByAd">
+      <text class="shard-ad-main">📺 看视频领碎片</text>
+      <text class="shard-ad-count">今日还可领 {{shardAd.left}} 次</text>
+    </view>
+    <view class="shard-ad-done" wx:else>今日碎片已领满，明天再来 ✨</view>
 
     <view class="equip-list">
       <view class="eq-item {{item.wearing ? 'eq-wearing' : ''}}" wx:for="{{equip.list}}" wx:key="id">

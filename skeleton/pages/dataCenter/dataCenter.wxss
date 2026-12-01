@@ -1,0 +1,59 @@
+.page { min-height: 100vh; background: #F4F2FF; padding: 24rpx 24rpx 80rpx; box-sizing: border-box; }
+
+.head-card { background: #fff; border-radius: 24rpx; padding: 30rpx; box-shadow: 0 4rpx 16rpx #6C4BD60e; }
+.head-title { display: block; font-size: 34rpx; font-weight: 800; color: #3A2E6B; }
+.head-desc { display: block; font-size: 24rpx; color: #8C82B8; line-height: 1.7; margin-top: 12rpx; }
+
+.snap-card { background: #fff; border-radius: 24rpx; padding: 26rpx 30rpx; margin-top: 20rpx; box-shadow: 0 4rpx 16rpx #6C4BD60e; }
+.snap-title { display: block; font-size: 26rpx; font-weight: 700; color: #5B4BD6; margin-bottom: 18rpx; }
+.snap-grid { display: flex; flex-wrap: wrap; }
+.snap-item { width: 25%; text-align: center; margin: 12rpx 0; }
+.snap-num { display: block; font-size: 34rpx; font-weight: 800; color: #3A2E6B; line-height: 1.2; }
+.snap-label { display: block; font-size: 20rpx; color: #A39BC4; margin-top: 6rpx; }
+
+.section-label { font-size: 26rpx; font-weight: 700; color: #6C5BB0; margin: 34rpx 0 18rpx 8rpx; }
+
+.reset-card { background: #fff; border-radius: 24rpx; padding: 28rpx 30rpx; margin-bottom: 22rpx; box-shadow: 0 4rpx 16rpx #6C4BD60e; border-left: 8rpx solid #97C459; }
+.reset-card.rc-amber { border-left-color: #EF9F27; }
+.reset-card.rc-red { border-left-color: #E24B4A; }
+.rc-tag { display: inline-block; font-size: 20rpx; font-weight: 700; color: #3B6D11; background: #EAF3DE; padding: 6rpx 16rpx; border-radius: 20rpx; }
+.rc-amber .rc-tag { color: #854F0B; background: #FAEEDA; }
+.rc-red .rc-tag { color: #A32D2D; background: #FCEBEB; }
+.rc-title { display: block; font-size: 30rpx; font-weight: 800; color: #3A2E6B; margin-top: 16rpx; }
+.rc-desc { display: block; font-size: 23rpx; color: #8C82B8; margin-top: 8rpx; line-height: 1.6; }
+
+.rc-cols { display: flex; gap: 18rpx; margin-top: 22rpx; }
+.rc-col { flex: 1; background: #F8F6FF; border-radius: 16rpx; padding: 18rpx 20rpx; box-sizing: border-box; }
+.rc-col-title { display: block; font-size: 23rpx; font-weight: 700; margin-bottom: 10rpx; }
+.rc-clear .rc-col-title { color: #A32D2D; }
+.rc-keep .rc-col-title { color: #3B6D11; }
+.rc-line { display: block; font-size: 21rpx; color: #6C648C; line-height: 1.8; }
+
+.rc-btn { margin-top: 22rpx; display: flex; align-items: center; justify-content: center; height: 76rpx; border-radius: 38rpx; background: #EAF3DE; color: #3B6D11; font-size: 26rpx; font-weight: 700; }
+.rc-amber .rc-btn { background: #FAEEDA; color: #854F0B; }
+.rc-red .rc-btn { background: #FCEBEB; color: #A32D2D; }
+
+.foot-tip { font-size: 21rpx; color: #A39BC4; line-height: 1.7; text-align: center; margin: 30rpx 20rpx 0; }
+
+.mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(28,20,60,.55); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.dlg { width: 620rpx; max-height: 88vh; overflow-y: auto; background: #fff; border-radius: 28rpx; padding: 36rpx 34rpx 30rpx; box-sizing: border-box; }
+.dlg-tag { display: inline-block; font-size: 20rpx; font-weight: 700; color: #3B6D11; background: #EAF3DE; padding: 6rpx 16rpx; border-radius: 20rpx; }
+.dlg-amber { color: #854F0B; background: #FAEEDA; }
+.dlg-red { color: #A32D2D; background: #FCEBEB; }
+.dlg-title { display: block; font-size: 32rpx; font-weight: 800; color: #3A2E6B; margin-top: 18rpx; }
+.dlg-warn { display: block; font-size: 23rpx; color: #A32D2D; margin-top: 12rpx; line-height: 1.6; }
+
+.dlg-cols { display: flex; gap: 16rpx; margin-top: 24rpx; }
+.dlg-col { flex: 1; background: #F8F6FF; border-radius: 16rpx; padding: 16rpx 18rpx; box-sizing: border-box; }
+.dlg-col-title { display: block; font-size: 22rpx; font-weight: 700; margin-bottom: 8rpx; color: #3A2E6B; }
+.dlg-line { display: block; font-size: 20rpx; color: #6C648C; line-height: 1.75; }
+
+.dlg-input-wrap { margin-top: 24rpx; }
+.dlg-input-label { display: block; font-size: 23rpx; color: #6C5BB0; margin-bottom: 12rpx; }
+.dlg-input { width: 100%; height: 80rpx; background: #F8F6FF; border: 2rpx solid #DDD7F2; border-radius: 16rpx; padding: 0 24rpx; box-sizing: border-box; font-size: 28rpx; color: #3A2E6B; }
+
+.dlg-btns { display: flex; gap: 18rpx; margin-top: 30rpx; }
+.dlg-btn { flex: 1; height: 84rpx; display: flex; align-items: center; justify-content: center; border-radius: 42rpx; font-size: 27rpx; font-weight: 700; }
+.dlg-btn.cancel { background: #F0EDFA; color: #6C648C; }
+.dlg-btn.confirm-on { background: #5B4BD6; color: #fff; }
+.dlg-btn.confirm-off { background: #E6E1F5; color: #A9A2C4; }

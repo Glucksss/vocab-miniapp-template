@@ -24,7 +24,9 @@ const STAGES = [
 ];
 
 const UNIT_NAMES = ['', '基础入门', '词块进阶', '语境突破', '高分冲刺'];
-const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四'];
+// v8/v9 平铺词库在地图里切 4 段，章节页沿用同一套段名
+const SEGMENT_NAMES = ['', '入门高频', '进阶高频', '冲刺高频', '压轴高频'];
+const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
 
 // 智能抽词：优先抽本单元练得少的词。
 // 熟悉度 = 练习次数 collected[word].n × 2 + 极小扰动(0~0.5)。
@@ -53,32 +55,21 @@ function pickWords(pool, count, used) {
   return out;
 }
 
-// 某册某单元原始词 [w,p,m]
+// 某册某（虚拟）单元原始词 [w,p,m]。v8/v9 由共享选择器按关卡顺序切 4 段。
 function unitWords(u, v) {
-  const volV = v || 1;
-  const out = [];
-  for (let i = 0; i < levels.length; i++) {
-    const lv = levels[i];
-    if (lv.v === volV && lv.u === u) {
-      for (let k = 0; k < lv.w.length; k++) out.push(lv.w[k]);
-    }
-  }
-  return out;
+  return vp.wordsOfUnit(v || 1, u, true);
 }
 
-// 同册前面单元里"已学过"的词（阶段式混合用）
+// 同册前面（虚拟）单元里"已学过"的词（阶段式混合用）
 function priorLearnedWords(u, v) {
   const volV = v || 1;
   const colMap = {};
   storage.getCollected().forEach(function (c) { colMap[c.w] = true; });
   const out = [];
-  for (let i = 0; i < levels.length; i++) {
-    const lv = levels[i];
-    if (lv.v === volV && lv.u > 0 && lv.u < u) {
-      for (let k = 0; k < lv.w.length; k++) {
-        if (colMap[lv.w[k][0]]) out.push(lv.w[k]);
-      }
-    }
+  for (let seg = 1; seg < u; seg++) {
+    vp.wordsOfUnit(volV, seg, true).forEach(function (w) {
+      if (colMap[w[0]]) out.push(w);
+    });
   }
   return out;
 }
@@ -236,7 +227,7 @@ Page(Object.assign({}, vp.behavior, {
 
   onLoad(options) {
     // 章节页按册次+单元出题：大地图带入 v/u，页内也可改
-    const range = vp.init(this, options || {}, { maxVol: 7, minUnit: 1, noMixed: true });
+    const range = vp.init(this, options || {}, { maxVol: 9, minUnit: 1, noMixed: true, virtualUnits: true });
     this.applyRange(range.v, range.u);
   },
 
@@ -269,10 +260,11 @@ Page(Object.assign({}, vp.behavior, {
   rebuildBank(u, v) {
     const words = unitWords(u, v);
     this.words = words;
+    // 星级要按（虚拟）段记录，v8/v9 的 u 是切出来的段号，不能拿真实 lv.u 比。
     const levelIds = [];
-    for (let i = 0; i < levels.length; i++) {
-      if (levels[i].v === v && levels[i].u === u) levelIds.push(levels[i].id);
-    }
+    vp.levelsWithUnit(v, true).forEach(function (r) {
+      if (r.u === u) levelIds.push(r.lv.id);
+    });
     this.levelIds = levelIds;
 
     // 新学/练习：本单元智能抽词，两步间不重复
@@ -308,7 +300,7 @@ Page(Object.assign({}, vp.behavior, {
     this.setData({
       unit: u,
       volName: VOL_NAMES[v] || ('第' + v + '册'),
-      unitName: UNIT_NAMES[u] || ('第' + u + '单元'),
+      unitName: (v >= 8 ? SEGMENT_NAMES : UNIT_NAMES)[u] || ('第' + u + '单元'),
       stages: stagesView,
       totalCount: totalCount,
     });
@@ -386,7 +378,8 @@ Page(Object.assign({}, vp.behavior, {
     storage.addStat(right ? 1 : 0, right ? 0 : 1);
     storage.recordReview(rec, right);
     if (!right) { storage.addWrong(rec); ui.notify(this, ui.wrongTip()); }
-    try { tts.speakWord(rec); } catch (err) {}
+    // 答完后只读英文原词，不读中文释义（中文用户自己看得到）
+    try { tts.speakEnglish(rec.w); } catch (err) {}
     const base = {
       feedback: right ? 'right' : 'wrong',
       feedbackWord: rightLabel,
@@ -407,11 +400,16 @@ Page(Object.assign({}, vp.behavior, {
     this.scheduleAdvance(right, !!detailFor(q.answer));
   },
 
-  // 读题干英文（能力检测+异常隔离）
+  // 点喇叭只朗读「题干」，不连读中英双语、更不读正确答案，避免泄题：
+  //   新学/小挑战（reverse/timed）题干是英文 → 读英文题干
+  //   练习（forward）题干是中文释义 → 读中文题干（英文是答案，绝不读）
+  // 能力检测+异常隔离全在 tts 内部，这里只管按题型分流取词
   speakWord() {
     try {
       const q = this.data.current;
-      if (q) tts.speakWord({ w: q.answer, p: q.phonetic || '', m: q.meaning || '' });
+      if (!q) return;
+      if (q.type === 'forward') tts.speakMeaning(q.q || q.meaning);
+      else tts.speakEnglish(q.q || q.answer);
     } catch (e) {}
   },
 

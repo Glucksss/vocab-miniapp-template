@@ -90,11 +90,11 @@
 .evolve-title { display: block; font-size: 38rpx; font-weight: 800; color: #5B4BD6; margin-top: 8rpx; }
 .evolve-desc { display: block; font-size: 26rpx; color: #7A6FA8; margin: 16rpx 0 30rpx; line-height: 1.6; }
 .btn-primary { background: linear-gradient(135deg,#8B6FE8,#6C4BD6); color: #fff; border: none; }
-.result-btn { width: 100%; height: 88rpx; line-height: 88rpx; border-radius: 44rpx; font-size: 30rpx; font-weight: 700; }
+.result-btn { width: 100%; height: 88rpx; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; border-radius: 44rpx; font-size: 30rpx; font-weight: 700; }
 .rename-title { display: block; font-size: 32rpx; font-weight: 700; color: #3A2E6B; margin-bottom: 28rpx; }
 .rename-input { border: 2rpx solid #D9D2F0; border-radius: 18rpx; height: 88rpx; padding: 0 24rpx; font-size: 30rpx; text-align: center; color: #3A2E6B; }
 .rename-btns { display: flex; gap: 20rpx; margin-top: 32rpx; }
-.rb { flex: 1; height: 84rpx; line-height: 84rpx; border-radius: 42rpx; font-size: 28rpx; font-weight: 700; }
+.rb { flex: 1; height: 84rpx; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1; border-radius: 42rpx; font-size: 28rpx; font-weight: 700; }
 .rb.cancel { background: #F0EDFA; color: #7A6FA8; border: none; }
 .rb.confirm { background: linear-gradient(135deg,#8B6FE8,#6C4BD6); color: #fff; border: none; }
 .toast { position: fixed; left: 50%; bottom: 120rpx; transform: translateX(-50%); background: #3A2E6Bee; color: #fff; font-size: 26rpx; padding: 18rpx 36rpx; border-radius: 40rpx; z-index: 80; white-space: nowrap; }
@@ -139,6 +139,10 @@
 .es-bonus { font-size: 22rpx; color: #1D9E75; margin-top: 10rpx; font-weight: 600; }
 .es-none { color: #A39BC4; font-weight: 400; }
 .equip-tip { font-size: 21rpx; color: #8A7FB8; line-height: 1.6; margin: 20rpx 8rpx 8rpx; }
+.shard-ad-btn { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; width: 100%; margin-top: 16rpx; padding: 20rpx 24rpx; line-height: 1; font-size: 26rpx; font-weight: 800; color: #7A3B00; background: linear-gradient(90deg, #FFE3A6, #FFB95E); box-shadow: 0 4rpx 0 #D98A2B; border-radius: 999rpx; }
+.shard-ad-main { font-size: 26rpx; font-weight: 800; white-space: nowrap; }
+.shard-ad-count { font-size: 22rpx; font-weight: 700; color: #8A4300; background: rgba(255,255,255,.55); border-radius: 999rpx; padding: 8rpx 16rpx; white-space: nowrap; }
+.shard-ad-done { margin-top: 16rpx; text-align: center; font-size: 24rpx; color: #A39BC4; }
 
 .equip-list { margin-top: 16rpx; }
 .eq-item { display: flex; align-items: center; gap: 20rpx; background: #fff; border-radius: 22rpx; padding: 22rpx 20rpx; margin-bottom: 16rpx; box-shadow: 0 4rpx 14rpx #6C4BD60c; border: 2rpx solid transparent; }

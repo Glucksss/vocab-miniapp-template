@@ -41,6 +41,8 @@ const DEFAULT = {
   // 每日能量加成额度：date=哪天，used=当天已享受+1加成的答对数，expanded=当天看视频扩容次数。
   // 软额度：额度内答对能量+2，用完恢复+1（不锁学习、不惩罚）。看视频每次+10题，每天最多5次。
   dailyBonus: { date: '', used: 0, expanded: 0 },
+  // 每日看视频领装扮碎片：加速合成，不跳过学习。date=哪天，count=当天已领次数（每天上限2）。
+  shardAd: { date: '', count: 0 },
 };
 
 let cache = null;
@@ -70,6 +72,10 @@ function load() {
     // 老存档兼容：每日能量加成额度字段
     if (!cache.dailyBonus || typeof cache.dailyBonus !== 'object' || Array.isArray(cache.dailyBonus)) {
       cache.dailyBonus = JSON.parse(JSON.stringify(DEFAULT.dailyBonus));
+    }
+    // 老存档兼容：每日碎片广告字段
+    if (!cache.shardAd || typeof cache.shardAd !== 'object' || Array.isArray(cache.shardAd)) {
+      cache.shardAd = JSON.parse(JSON.stringify(DEFAULT.shardAd));
     }
   } catch (e) {
     cache = Object.assign({}, DEFAULT);
@@ -158,6 +164,22 @@ function totalStars() {
   const s = load().stars;
   let n = 0;
   for (const k in s) n += s[k];
+  return n;
+}
+
+// 拿到满星（3 星）的关卡数：满星类成就共用，避免"任意一关 3 星"太容易
+function perfectLevels() {
+  const s = load().stars;
+  let n = 0;
+  for (const k in s) if (s[k] >= 3) n++;
+  return n;
+}
+
+// 已收集的史诗词卡数（cards 以词为 key，每词只保留最高稀有度）
+function epicCards() {
+  const cards = load().cards || {};
+  let n = 0;
+  for (const k in cards) if (cards[k] && cards[k].r === 'epic') n++;
   return n;
 }
 
@@ -392,21 +414,46 @@ function getCollected() {
 
 // 成就定义：条件基于本地数据，全部可查证
 // goal(d, ctx) -> {cur, max}：给卡片显示"还差多少"，与 test 用同一份真实数据
+// 门槛 2026-11-28 整体上调：只保留 first_star 作为新手正反馈，其余按长线目标设计。
+// 已解锁的 id 会永久留在 d.badges 里，提高门槛不会让老用户已得徽章回退。
 const BADGES = [
+  // 入门正反馈：唯一保留的低门槛徽章
   { id: 'first_star', name: '初出茅庐', icon: '🌟', desc: '获得第 1 颗星', test: function () { return totalStars() >= 1; }, goal: function () { return { cur: totalStars(), max: 1 }; } },
-  { id: 'star_10', name: '小有成就', icon: '⭐', desc: '累计 10 颗星', test: function () { return totalStars() >= 10; }, goal: function () { return { cur: totalStars(), max: 10 }; } },
-  { id: 'star_50', name: '词汇达人', icon: '✨', desc: '累计 50 颗星', test: function () { return totalStars() >= 50; }, goal: function () { return { cur: totalStars(), max: 50 }; } },
-  { id: 'star_100', name: '闯关高手', icon: '🏆', desc: '累计 100 颗星', test: function () { return totalStars() >= 100; }, goal: function () { return { cur: totalStars(), max: 100 }; } },
-  { id: 'perfect', name: '满星战神', icon: '💎', desc: '任意一关拿到 3 星', test: function () { return Object.values(load().stars).some(function (s) { return s >= 3; }); }, goal: function () { const s = Object.values(load().stars); return { cur: s.length ? Math.max.apply(null, s) : 0, max: 3 }; } },
-  { id: 'streak_3', name: '坚持不懈', icon: '🔥', desc: '连续打卡 3 天', test: function () { return streakDays() >= 3; }, goal: function () { return { cur: streakDays(), max: 3 }; } },
-  { id: 'streak_7', name: '一周达人', icon: '📅', desc: '连续打卡 7 天', test: function () { return streakDays() >= 7; }, goal: function () { return { cur: streakDays(), max: 7 }; } },
-  { id: 'right_100', name: '答题机器', icon: '⚡', desc: '累计答对 100 词', test: function () { return load().stats.totalRight >= 100; }, goal: function () { return { cur: load().stats.totalRight || 0, max: 100 }; } },
-  { id: 'right_500', name: '学霸', icon: '🎓', desc: '累计答对 500 词', test: function () { return load().stats.totalRight >= 500; }, goal: function () { return { cur: load().stats.totalRight || 0, max: 500 }; } },
-  { id: 'wrong_10', name: '错词猎手', icon: '🎯', desc: '累计清掉 10 个错词', test: function (d) { return d.killedTotal >= 10; }, goal: function (d) { return { cur: d.killedTotal || 0, max: 10 }; } },
-  { id: 'collect_50', name: '图鉴收集者', icon: '📖', desc: '图鉴收录 50 词', test: function () { return collectedCount() >= 50; }, goal: function () { return { cur: collectedCount(), max: 50 }; } },
-  { id: 'review_20', name: '复习达人', icon: '🧠', desc: '复习过 20 个词', test: function () { return Object.keys(load().review).length >= 20; }, goal: function () { return { cur: Object.keys(load().review).length, max: 20 }; } },
-  { id: 'streak_30', name: '习惯养成', icon: '👑', desc: '连续打卡 30 天', test: function () { return streakDays() >= 30 || (load().streakBest || 0) >= 30; }, goal: function () { return { cur: Math.max(streakDays(), load().streakBest || 0), max: 30 }; } },
-  { id: 'card_epic', name: '欧皇附体', icon: '🟣', desc: '抽到 1 张史诗卡', test: function () { return Object.keys(load().cards).some(function (w) { return load().cards[w].r === 'epic'; }); }, goal: function () { const got = Object.keys(load().cards).some(function (w) { return load().cards[w].r === 'epic'; }) ? 1 : 0; return { cur: got, max: 1 }; } },
+
+  // 星级线：30 → 150 → 300 → 500（全册 470 关约 1410 星，500 星是跨册长线目标）
+  { id: 'star_10', name: '小有成就', icon: '⭐', desc: '累计 30 颗星', test: function () { return totalStars() >= 30; }, goal: function () { return { cur: totalStars(), max: 30 }; } },
+  { id: 'star_50', name: '词汇达人', icon: '✨', desc: '累计 150 颗星', test: function () { return totalStars() >= 150; }, goal: function () { return { cur: totalStars(), max: 150 }; } },
+  { id: 'star_100', name: '闯关高手', icon: '🏆', desc: '累计 300 颗星', test: function () { return totalStars() >= 300; }, goal: function () { return { cur: totalStars(), max: 300 }; } },
+  { id: 'star_500', name: '星海征服者', icon: '🌌', desc: '累计 500 颗星', test: function () { return totalStars() >= 500; }, goal: function () { return { cur: totalStars(), max: 500 }; } },
+
+  // 满星线：单关满星太容易，改成累计满星关数
+  { id: 'perfect', name: '满星战神', icon: '💎', desc: '累计 10 关拿到 3 星', test: function () { return perfectLevels() >= 10; }, goal: function () { return { cur: perfectLevels(), max: 10 }; } },
+  { id: 'perfect_50', name: '满星大师', icon: '🔷', desc: '累计 50 关拿到 3 星', test: function () { return perfectLevels() >= 50; }, goal: function () { return { cur: perfectLevels(), max: 50 }; } },
+
+  // 打卡线：7 → 14 → 30 → 60（本地 days 最多存 60 天，60 天为上限，用 streakBest 兜底）
+  { id: 'streak_3', name: '坚持不懈', icon: '🔥', desc: '连续打卡 7 天', test: function () { return streakDays() >= 7; }, goal: function () { return { cur: streakDays(), max: 7 }; } },
+  { id: 'streak_7', name: '两周达人', icon: '📅', desc: '连续打卡 14 天', test: function () { return streakDays() >= 14; }, goal: function () { return { cur: streakDays(), max: 14 }; } },
+  { id: 'streak_30', name: '习惯养成', icon: '🗓️', desc: '连续打卡 30 天', test: function () { return streakDays() >= 30 || (load().streakBest || 0) >= 30; }, goal: function () { return { cur: Math.max(streakDays(), load().streakBest || 0), max: 30 }; } },
+  { id: 'streak_60', name: '两月坚持', icon: '📆', desc: '连续打卡 60 天', test: function () { return streakDays() >= 60 || (load().streakBest || 0) >= 60; }, goal: function () { return { cur: Math.max(streakDays(), load().streakBest || 0), max: 60 }; } },
+
+  // 答题线：500 → 2000 → 5000（按每天 30 题，5000 约半年）
+  { id: 'right_100', name: '答题机器', icon: '⚡', desc: '累计答对 500 词', test: function () { return load().stats.totalRight >= 500; }, goal: function () { return { cur: load().stats.totalRight || 0, max: 500 }; } },
+  { id: 'right_500', name: '学霸', icon: '🎓', desc: '累计答对 2000 词', test: function () { return load().stats.totalRight >= 2000; }, goal: function () { return { cur: load().stats.totalRight || 0, max: 2000 }; } },
+  { id: 'right_5000', name: '词汇宗师', icon: '🧙', desc: '累计答对 5000 词', test: function () { return load().stats.totalRight >= 5000; }, goal: function () { return { cur: load().stats.totalRight || 0, max: 5000 }; } },
+
+  // 错词线：50 → 200
+  { id: 'wrong_10', name: '错词猎手', icon: '🎯', desc: '累计清掉 50 个错词', test: function (d) { return d.killedTotal >= 50; }, goal: function (d) { return { cur: d.killedTotal || 0, max: 50 }; } },
+  { id: 'killed_200', name: '错词终结者', icon: '🎯', desc: '累计清掉 200 个错词', test: function (d) { return d.killedTotal >= 200; }, goal: function (d) { return { cur: d.killedTotal || 0, max: 200 }; } },
+
+  // 收集线：图鉴 200 → 1000，复习 100
+  { id: 'collect_50', name: '图鉴收集者', icon: '📖', desc: '图鉴收录 200 词', test: function () { return collectedCount() >= 200; }, goal: function () { return { cur: collectedCount(), max: 200 }; } },
+  { id: 'collect_1000', name: '图鉴大成', icon: '📚', desc: '图鉴收录 1000 词', test: function () { return collectedCount() >= 1000; }, goal: function () { return { cur: collectedCount(), max: 1000 }; } },
+  { id: 'review_20', name: '复习达人', icon: '🧠', desc: '复习过 100 个词', test: function () { return Object.keys(load().review).length >= 100; }, goal: function () { return { cur: Object.keys(load().review).length, max: 100 }; } },
+
+  // 抽卡线：史诗 1 张太容易，提到 8 张
+  { id: 'card_epic', name: '欧皇附体', icon: '🟣', desc: '收集 8 张史诗词卡', test: function () { return epicCards() >= 8; }, goal: function () { return { cur: epicCards(), max: 8 }; } },
+
+  // 终极线
   { id: 'ultimate_king', name: '词林王者', icon: '👑', desc: '通关 BOSS 关，领取终极毕业礼', test: function () { return !!(load().ultimate && load().ultimate.claimed); }, goal: function () { return { cur: (load().ultimate && load().ultimate.claimed) ? 1 : 0, max: 1 }; } },
 ];
 
@@ -567,6 +614,25 @@ function rewardEnergy(n) {
   d.pet.energy = (d.pet.energy || 0) + n;
   save();
   return d.pet.energy;
+}
+
+// ===== 本局答题能量翻倍（页面结算区看视频，只翻能量）=====
+// 用"开局能量快照"算本局真实答题产出：结算时 gain = 当前能量 - 开局快照。
+// 这样包含每日加成的 +2、装扮的额外产出，翻的就是"这一局真正赚到的能量"，不凭空造。
+// 快照存模块变量（不落盘）：页面重进/新开一局都会重新 begin，天然隔离；刷新小程序即失效，不会跨会话残留。
+let _energySessionStart = null;
+function beginEnergySession() { _energySessionStart = getEnergy(); }
+function sessionGain() {
+  if (_energySessionStart === null) return 0;
+  return Math.max(0, getEnergy() - _energySessionStart);
+}
+// 看完整视频后调用：追加同等能量。gain 由调用方传入结算时锁定的值，避免翻倍后重复计算。
+// 只加能量；成长值、图鉴、错词、星级、补签、词卡一概不碰。
+function doubleSessionGain(gain) {
+  gain = Math.floor(Number(gain) || 0);
+  if (gain <= 0) return null;
+  const total = rewardEnergy(gain);
+  return { energy: gain, total: total };
 }
 
 // ========== 通关宝箱：逐档升级，确定性奖励（未成年人合规：不做真钱随机抽取）==========
@@ -756,6 +822,29 @@ function craftEquip(id) {
   return { ok: true, msg: '合成成功！「' + def.name + '」已解锁，去穿戴看看吧' };
 }
 
+// 每日看视频领装扮碎片：每天 2 次，每次 +1 片。只加速合成，不解锁关卡、不产出成长/词卡。
+// 幂等：每天 count 封顶；看完视频由页面调用 claimShardByAd，重复点击到上限即拒。
+const SHARD_AD_MAX = 2;
+function shardAdStatus() {
+  const d = load();
+  const today = formatDate(new Date());
+  const s = (d.shardAd && d.shardAd.date === today) ? d.shardAd : null;
+  const count = s ? (s.count || 0) : 0;
+  return { date: today, count: count, left: Math.max(0, SHARD_AD_MAX - count), max: SHARD_AD_MAX };
+}
+function claimShardByAd() {
+  const d = load();
+  const st = shardAdStatus();
+  if (st.left <= 0) return { ok: false, msg: '今天已经领满啦，明天再来' };
+  const today = formatDate(new Date());
+  if (!d.shardAd || d.shardAd.date !== today) d.shardAd = { date: today, count: 0 };
+  d.shardAd.count = (d.shardAd.count || 0) + 1;
+  if (!d.chest) d.chest = JSON.parse(JSON.stringify(DEFAULT.chest));
+  d.chest.shards = (d.chest.shards || 0) + 1;
+  save();
+  return { ok: true, shards: 1, total: d.chest.shards, left: Math.max(0, SHARD_AD_MAX - d.shardAd.count) };
+}
+
 // 穿戴/卸下装扮：同槽位互斥（穿上新的一件自动换下旧的）
 function toggleEquip(id) {
   const d = load();
@@ -935,11 +1024,14 @@ function playedToday() {
 // 5 段进化，按累计成长值 exp 解锁。每阶段含立绘、主题色、称号。
 const PET_STAGES = [
   { stage: 0, name: '词蛋',   title: '沉睡的词蛋',   exp: 0,    img: '/images/pets/pet_egg.webp',     color: '#B49BE8', desc: '一枚写着单词符文的蛋，等你唤醒它。' },
-  { stage: 1, name: '雏枭',   title: '破壳的雏枭',   exp: 60,   img: '/images/pets/pet_chick.webp',   color: '#9B8AE0', desc: '刚睁开眼，对世界充满好奇的小家伙。' },
-  { stage: 2, name: '书枭',   title: '勤学的书枭',   exp: 180,  img: '/images/pets/pet_scholar.webp', color: '#7C6FD6', desc: '戴上学士帽，开始认真读每一个单词。' },
-  { stage: 3, name: '星枭',   title: '闪耀的星枭',   exp: 420,  img: '/images/pets/pet_star.webp',    color: '#D4A437', desc: '知识与星光环绕，羽翼渐丰。' },
-  { stage: 4, name: '枭皇',   title: '词林枭皇',     exp: 900,  img: '/images/pets/pet_king.webp',    color: '#C9962B', desc: '戴上王冠，成为词汇之王。' },
+  { stage: 1, name: '雏枭',   title: '破壳的雏枭',   exp: 180,  img: '/images/pets/pet_chick.webp',   color: '#9B8AE0', desc: '刚睁开眼，对世界充满好奇的小家伙。' },
+  { stage: 2, name: '书枭',   title: '勤学的书枭',   exp: 540,  img: '/images/pets/pet_scholar.webp', color: '#7C6FD6', desc: '戴上学士帽，开始认真读每一个单词。' },
+  { stage: 3, name: '星枭',   title: '闪耀的星枭',   exp: 1140, img: '/images/pets/pet_star.webp',    color: '#D4A437', desc: '知识与星光环绕，羽翼渐丰。' },
+  { stage: 4, name: '枭皇',   title: '词林枭皇',     exp: 3600, img: '/images/pets/pet_king.webp',    color: '#C9962B', desc: '戴上王冠，成为词汇之王。' },
 ];
+// 阈值 180/540/1140/3600：答对一次 +3 成长，四档约为累计 60/180/380/1200 题。
+// 首档 60 题给新手正反馈，后面逐级拉长；满级 1200 题覆盖整个备考学期。
+// 调档后老用户由 seenStage 保底，不会因阈值上调而"进化倒退"。
 
 // 饥饿感 = 遗忘曲线到期词数量。复习完到期词归零，宠物自然"吃饱"。
 // 托管模式：假期开启后饥饿提示变温和，不做任何惩罚（避免愧疚卸载）。
@@ -981,6 +1073,10 @@ function petInfo() {
   for (let i = 0; i < PET_STAGES.length; i++) {
     if (exp >= PET_STAGES[i].exp) stage = i;
   }
+  // 老用户保底：阈值调高后，按新 exp 算出的阶段可能低于历史已达阶段。
+  // seenStage 记录用户见过的最高阶段，取 max 防止"进化倒退"。
+  const seen = p.seenStage || 0;
+  if (seen > stage) stage = seen;
   const cur = PET_STAGES[stage];
   const next = PET_STAGES[stage + 1] || null;
   const base = cur.exp;
@@ -999,7 +1095,8 @@ function petInfo() {
     desc: cur.desc,
     nextName: next ? next.name : '',
     toNext: next ? Math.max(0, next.exp - exp) : 0,
-    progress: next ? Math.min(100, Math.round((exp - base) * 100 / span)) : 100,
+    // 老用户保底后 exp 可能低于当前阶段起点，夹到 0 避免进度条出现负宽度
+    progress: next ? Math.max(0, Math.min(100, Math.round((exp - base) * 100 / span))) : 100,
     isMax: !next,
     seenStage: p.seenStage || 0,
     hunger: petHunger(),
@@ -1007,7 +1104,8 @@ function petInfo() {
       return {
         stage: s.stage, name: s.name, title: s.title, exp: s.exp,
         img: s.img, color: s.color, desc: s.desc,
-        unlocked: exp >= s.exp,
+        // 阈值上调后，老用户历史已达阶段即使低于新阈值也应显示已解锁，避免"当前是雏枭、树里却灰着"
+        unlocked: exp >= s.exp || s.stage <= seen,
       };
     }),
   };
@@ -1121,9 +1219,56 @@ function checkEvolution() {
   return null;
 }
 
+// ===== 三级重置：按破坏力分级，数据层精确控制"清什么 / 留什么" =====
+// 设计原则：学习记录可重来，但宠物、碎片、装扮、徽章、词卡是用户的情感资产，
+// 轻度/中度重置一概不碰。只有"恢复出厂"才全清。
+// 所有重置都立即 flush() 落盘，避免 200ms 防抖窗口内退出导致重置没生效。
+
+// ① 轻度：重置学习进度。清星级/错词/复习/图鉴/统计/清剿进度；留宠物、能量、碎片、装扮、徽章、词卡。
+function resetLearning() {
+  const d = load();
+  const keep = {
+    pet: d.pet,
+    chest: d.chest,
+    equip: d.equip,
+    ultimate: d.ultimate,
+    badges: d.badges,
+    cards: d.cards,
+    dailyDraw: d.dailyDraw,
+    freezes: d.freezes,
+    streakBest: d.streakBest,
+    wrongSinceFreeze: d.wrongSinceFreeze,
+    wishes: d.wishes,
+    dailyBonus: d.dailyBonus,
+    shardAd: d.shardAd,
+  };
+  cache = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT)), keep, {
+    stats: JSON.parse(JSON.stringify(DEFAULT.stats)),
+  });
+  flush();
+  return true;
+}
+
+// ② 中度：重置宠物养成。成长值/能量/亲密/碎片/装扮清零回到词蛋；
+// 保留宠物名字（情感投入），学习进度、徽章、终极箱资格一概不碰。
+function resetPet() {
+  const d = load();
+  if (!d.pet) d.pet = JSON.parse(JSON.stringify(DEFAULT.pet));
+  const petName = d.pet.name || DEFAULT.pet.name;
+  d.pet = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT.pet)), { name: petName });
+  d.chest = JSON.parse(JSON.stringify(DEFAULT.chest));
+  d.equip = JSON.parse(JSON.stringify(DEFAULT.equip));
+  d.shardAd = JSON.parse(JSON.stringify(DEFAULT.shardAd));
+  flush();
+  return true;
+}
+
+// ③ 重度：恢复出厂设置。全部归零，含散落在其他 key 的册次选择。
 function resetAll() {
   cache = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT)), { stats: Object.assign({}, DEFAULT.stats) });
-  save();
+  flush();
+  try { wx.removeStorageSync('home_vol'); } catch (e) {}
+  return true;
 }
 
 module.exports = {
@@ -1136,13 +1281,14 @@ module.exports = {
   getFreezes, consumeFreeze, useFreeze, restoreStreakByAd, streakInfo,
   drawCard, drawStatus, getCards, playedToday,
   getEnergy, spendEnergy, energyCost, rewardEnergy, bonusStatus, expandBonusByAd,
+  beginEnergySession, sessionGain, doubleSessionGain,
   chestPreview, openChest, doubleChestReward, chestStatus,
-  equipDefs, equipStatus, equipBonus, craftEquip, toggleEquip,
+  equipDefs, equipStatus, equipBonus, craftEquip, toggleEquip, shardAdStatus, claimShardByAd,
   ultimateStatus, markUltimateReady, claimUltimate, doubleUltimateReward,
   petInfo, feedPet, renamePet, checkEvolution,
   petHunger, toggleVacMode,
   getWishes, wishCount, toggleWish,
   getCleanPass, bumpCleanPass, resetCleanPass, finishCleanRound, getStubbornWords,
-  resetAll,
+  resetLearning, resetPet, resetAll,
   flush, saveNow,
 };
