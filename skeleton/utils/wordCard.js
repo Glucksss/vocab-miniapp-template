@@ -9,10 +9,25 @@ const richLite = require('../data/rich_lite.js');
 // 人工逐册核对的固定搭配补充：只补 richLite 里还没有搭配的词
 const collAdd = require('../data/coll_add.js');
 
+// 教材册(小学10~17、初中22~27)与高中大量同形词，但义项不同。词卡按词全局索引，
+// 这里优先采用教材中文，且不让高中搭配/同义词污染教材词卡。
+const juniorWords = {};
+levels.forEach(function (lv) {
+  const isTextbook = (lv.v >= 10 && lv.v <= 17) || (lv.v >= 22 && lv.v <= 27);
+  if (!isTextbook) return;
+  (lv.w || []).forEach(function (row) { if (row && row[0]) juniorWords[row[0]] = true; });
+});
+
 // 册次 -> 分包数据路径（相对本文件）
 const PKG_OF = {};
 [2, 3, 4, 5, 6, 7, 9].forEach(function (v) { PKG_OF[v] = '../pkgWordA/data/details.js'; });
 PKG_OF[8] = '../pkgWordB/data/details.js';
+// 教材册(小学10~17、初中22~27)词卡详情统一走分包C（重数据不占主包），数据在同一个
+// details.js 里，按册次顺序 3a→9b 排列，同形词首次出现优先（低年级义项为准）。
+// 词表仍留主包 levels.js。
+[10, 11, 12, 13, 14, 15, 16, 17, 22, 23, 24, 25, 26, 27].forEach(function (v) {
+  PKG_OF[v] = '../pkgWordC/data/details.js';
+});
 
 const cache = {};        // w -> detail 对象（人工/分包丰富词卡）
 const basic = {};        // w -> 基础词卡兜底（来自 levels.js，主包内，任何环境都有）
@@ -23,10 +38,14 @@ const loadingPkg = {};    // 分包路径 -> [cb]
 // 即使预览环境加载不了分包，也要保证每个词都能开出一张至少含释义的词卡。
 levels.forEach(function (lv) {
   (lv.w || []).forEach(function (row) {
-    if (!row || !row[0] || basic[row[0]]) return;
+    if (!row || !row[0]) return;
+    const isTextbook = (lv.v >= 10 && lv.v <= 17) || (lv.v >= 22 && lv.v <= 27);
+    // 已有教材义项就保留首次出现（小学3A→初中7A→高中）；高中义项可被教材义项覆盖。
+    if (basic[row[0]] && (!isTextbook || basic[row[0]]._junior)) return;
     basic[row[0]] = {
       w: row[0], p: row[1] || '', cn: row[2] || '', en: '',
       collocations: [], synonyms: [], source: '基础词卡', _basic: true,
+      _junior: isTextbook,
     };
   });
 });
@@ -50,6 +69,7 @@ function expand(row) {
 // 注册主包本地数据（启动时）
 // 英文释义统一不展示：分包 en 来自 ECDICT 第一义项错配多，主包人工 en 再准也保持口径一致。
 Object.keys(localDetails).forEach(function (k) {
+  if (juniorWords[k]) return;
   cache[k] = Object.assign({}, localDetails[k], { en: '' });
 });
 
@@ -70,7 +90,7 @@ function expandLite(w, collStr, synStr) {
 // 精简数据补进 cache：不覆盖已有人工词卡；把基础兜底升级为带搭配/同义词
 richLite.forEach(function (r) {
   const w = r[0];
-  if (!w || (cache[w] && !cache[w]._basic)) return;
+  if (!w || juniorWords[w] || (cache[w] && !cache[w]._basic)) return;
   cache[w] = expandLite(w, r[1], r[2]);
 });
 // 精简数据没有音标/中文释义，从 levels 索引补回，保证展示完整
@@ -89,7 +109,7 @@ levels.forEach(function (lv) {
 Object.keys(collAdd).forEach(function (vk) {
   const dict = collAdd[vk] || {};
   Object.keys(dict).forEach(function (w) {
-    if (!w) return;
+    if (!w || juniorWords[w]) return;
     const d = cache[w];
     if (d && (d.collocations || []).length) return; // 已有搭配，跳过
     const added = expandLite(w, dict[w], '').collocations;
@@ -127,11 +147,13 @@ function mergeAdd() {
   try { synDict = require('../pkgWordA/data/syn_add.js'); } catch (e) {}
   try { collDict = require('../pkgWordA/data/coll_add_ext.js'); } catch (e) {}
   Object.keys(synDict || {}).forEach(function (w) {
+    if (juniorWords[w]) return;
     const d = cache[w] || basic[w];
     if (!d || (d.synonyms || []).length) return; // 已有同义词不覆盖
     d.synonyms = String(synDict[w] || '').split(',').filter(Boolean);
   });
   Object.keys(collDict || {}).forEach(function (w) {
+    if (juniorWords[w]) return;
     const d = cache[w] || basic[w];
     if (!d || (d.collocations || []).length) return; // 已有搭配不覆盖
     d.collocations = String(collDict[w] || '').split('|').filter(Boolean).map(function (x) {
@@ -148,8 +170,9 @@ function loadPkg(path, done) {
   try {
     require(path, function (mod) {
       if (mod) registerRows(mod);
-      // 补充数据按词索引，跟册次无关；任一分包加载成功就并一次
-      mergeAdd();
+      // 补充数据按词索引，跟册次无关；任一分包含有数据时才并一次。
+      // 空分包(如尚未补数据的 pkgWordC)跳过，避免给初中词卡意外塞入高中搭配/同义。
+      if (Array.isArray(mod) ? mod.length > 0 : !!mod) mergeAdd();
       loadedPkg[path] = true;
       const cbs = loadingPkg[path] || [];
       delete loadingPkg[path];
