@@ -48,8 +48,9 @@ node scripts/build_wordbank.js --gaokao GaoKao_3500.json --out <项目目录> --
 
 - `data/levels.js`：`[{id,v,u,w:[[word,phonetic,meaning],...]}]`，每 `--per-level` 词一关（默认 15）。
 - `data/word_details.js`：基础词卡 `{word:{w,p,cn,en,collocations,synonyms}}`；`en`、搭配、同义词一律留空，等有可靠来源再补。
-- `rich_lite.js`、`coll_add.js` 若不存在会建空对象。
+- `rich_lite.js` 不存在会建空数组 `[]`（wordCard.js 按数组 forEach），`coll_add.js` 建空对象 `{}`。形态错配会让词卡加载崩。
 - 补充数据优先放分包：`pkgWordA/data/syn_add.js`、`pkgWordA/data/coll_add_ext.js`，主包只保留索引和兜底。
+- 多学段扩展时，教材册词卡详情放 `pkgWordC/data/details.js`，词表仍留主包。教材册与高中同形词义项不同，按教材原词表取义项，不要拿高中词库的释义覆盖；低年级先出现的义项优先。
 
 ## 授权与署名（上架合规）
 
