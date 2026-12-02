@@ -2,8 +2,7 @@ const ui = require('../../utils/ui.js');
 const levels = require('../../data/levels.js');
 const storage = require('../../utils/storage.js');
 const ad = require('../../utils/ad.js');
-
-const VOL_NAMES = ['必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
+const vp = require('../../utils/volPicker.js');
 
 Page({
   data: {
@@ -29,17 +28,22 @@ Page({
       volMap[lv.v].push(idx);
     });
     const volumes = [];
-    for (let v = 1; v <= 9; v++) {
+    vp.SUPPORTED_V.forEach(function (v) {
       const idxs = volMap[v] || [];
-      volumes.push({ v: v, name: VOL_NAMES[v - 1], count: idxs.length, special: v >= 8 });
-    }
+      volumes.push({ v: v, name: vp.VOL_NAMES[v], count: idxs.length, special: vp.isFlat(v) });
+    });
+    const byV = {};
+    volumes.forEach(function (x) { byV[x.v] = x; });
+    const pick = function (vs) { return vs.map(function (v) { return byV[v]; }).filter(Boolean); };
     const volGroups = [
-      { title: '必修课', hint: '译林 · 第一至三册', items: volumes.slice(0, 3) },
-      { title: '选择性必修课', hint: '译林 · 第一至四册', items: volumes.slice(3, 7) },
-      { title: '高考冲刺', hint: '真题与高频词', items: volumes.slice(7, 9) },
+      { title: '小学', hint: '译林 · 三至六年级', items: pick([10, 11, 12, 13, 14, 15, 16, 17]) },
+      { title: '初中', hint: '译林 · 七至九年级', items: pick([22, 23, 24, 25, 26, 27]) },
+      { title: '高中必修课', hint: '译林 · 第一至三册', items: pick([1, 2, 3]) },
+      { title: '高中选择性必修课', hint: '译林 · 第一至四册', items: pick([4, 5, 6, 7]) },
+      { title: '高考冲刺', hint: '真题与高频词', items: pick([8, 9]) },
     ];
     const savedVol = Number(wx.getStorageSync('practice_vol')) || 1;
-    const activeVol = savedVol >= 1 && savedVol <= 9 ? savedVol : 1;
+    const activeVol = vp.SUPPORTED_V.indexOf(savedVol) >= 0 ? savedVol : 1;
     this.setData({
       volumes: volumes,
       volGroups: volGroups,
