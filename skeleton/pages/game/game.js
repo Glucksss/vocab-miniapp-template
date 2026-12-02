@@ -98,6 +98,7 @@ Page(Object.assign({}, vp.behavior, {
   },
 
   // 生成题库并重开本局（切换册次/单元后调用）
+  // 打地鼠固定为「看中文选英文」：题干中文释义，九宫格英文单词，不随熟悉度切换
   loadBank(words) {
     const qs = quiz.makeChoiceQuestions(words, 15, words);
     this.questionBank = qs;
