@@ -4,6 +4,7 @@ const tts = require('../../utils/tts.js');
 const ui = require('../../utils/ui.js');
 const wordCard = require('../../utils/wordCard.js');
 const levels = require('../../data/levels.js');
+const ad = require('../../utils/ad.js');
 
 const ROUND = 15;
 
@@ -27,6 +28,8 @@ Page({
     pass1Count: 0,
     missCount: 0,
     stubbornCount: 0,
+    sessionGain: 0,
+    energyDoubled: false,
     // 词卡弹层
     detailOpen: false,
     detail: null,
@@ -68,6 +71,7 @@ Page({
       ui.notify(this, '错词本是空的，先去闯关攒错词');
       return;
     }
+    storage.beginEnergySession(); // 开局记能量快照，结算时算本局产出供翻倍
     this.buildQueue();
     this.clearedWords = [];
     this.missedWords = [];
@@ -193,10 +197,27 @@ Page({
     this.setData({
       gameOver: true,
       clearedCount: cleared, pass1Count: partial, missCount: miss,
-      stubbornCount: stubborn.length, remain: storage.wrongCount(),
+      stubbornCount: stubborn.length,       remain: storage.wrongCount(),
       earnedBadges: storage.checkBadges(),
+      sessionGain: storage.sessionGain(),
+      energyDoubled: false,
     });
     try { storage.flush(); } catch (e) {}
+  },
+
+  // 结算页看视频：只翻本局答题产出的能量，不碰成长/词卡/清剿进度/补签
+  doubleEnergyByAd() {
+    if (this.data.energyDoubled || this.data.sessionGain <= 0) return;
+    const self = this;
+    const gain = this.data.sessionGain;
+    ad.show('bonus', function () {
+      const r = storage.doubleSessionGain(gain);
+      if (!r) { ui.notify(self, '这局没有可翻倍的收益'); return; }
+      self.setData({ energyDoubled: true });
+      ui.notify(self, '能量 +' + r.energy + ' 已到账');
+    }, function () {
+      ui.notify(self, '当前环境暂不支持广告');
+    });
   },
 
   retry() { this.start(); },
