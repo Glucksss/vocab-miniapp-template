@@ -179,7 +179,8 @@ Page({
   // 去闯关：直接进入大地图关卡（跟随当前册次），不再回首页
   goPlay() {
     const v = Number(wx.getStorageSync('home_vol'));
-    wx.navigateTo({ url: '/pages/map/map?v=' + (v >= 1 && v <= 7 ? v : 1) });
+    const vv = (v >= 1 && v <= 17) || (v >= 22 && v <= 27) ? v : 1;
+    wx.navigateTo({ url: '/pages/map/map?v=' + vv });
   },
 
   // 成长汇总入口
