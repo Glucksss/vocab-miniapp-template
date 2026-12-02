@@ -3,6 +3,7 @@ const quiz = require('../../utils/quiz.js');
 const storage = require('../../utils/storage.js');
 const tts = require('../../utils/tts.js');
 const vp = require('../../utils/volPicker.js');
+const ad = require('../../utils/ad.js');
 
 Page(Object.assign({}, vp.behavior, {
   data: Object.assign({}, vp.data(), {
@@ -17,6 +18,8 @@ Page(Object.assign({}, vp.behavior, {
     feedback: '',
     gameOver: false,
     wrongList: [],      // 本局拼错的词
+    sessionGain: 0,     // 本局答题产出的能量，结算时锁定供翻倍
+    energyDoubled: false,
   }),
 
   onLoad(options) {
@@ -26,6 +29,7 @@ Page(Object.assign({}, vp.behavior, {
 
   // 按册次 + 单元范围取词：范围内攒够5个错词优先拼错词，否则整池随机
   applyRange(v, u) {
+    storage.beginEnergySession(); // 开局记能量快照，结算时算本局产出供翻倍
     const pool = [];
     const seen = {};
     const levels = require('../../data/levels.js');
@@ -128,11 +132,31 @@ Page(Object.assign({}, vp.behavior, {
     const next = this.data.qIndex + 1;
     if (next >= this.data.total) {
       storage.addPlay('spell');
-      this.setData({ gameOver: true, earnedBadges: storage.checkBadges() });
+      this.setData({
+        gameOver: true,
+        earnedBadges: storage.checkBadges(),
+        sessionGain: storage.sessionGain(),
+        energyDoubled: false,
+      });
       return;
     }
     this.setData({ qIndex: next });
     this.loadQuestion(next);
+  },
+
+  // 结算页看视频：只翻本局答题产出的能量，不碰成长/词卡/星级/补签
+  doubleEnergyByAd() {
+    if (this.data.energyDoubled || this.data.sessionGain <= 0) return;
+    const self = this;
+    const gain = this.data.sessionGain;
+    ad.show('bonus', function () {
+      const r = storage.doubleSessionGain(gain);
+      if (!r) { ui.notify(self, '这局没有可翻倍的收益'); return; }
+      self.setData({ energyDoubled: true });
+      ui.notify(self, '能量 +' + r.energy + ' 已到账');
+    }, function () {
+      ui.notify(self, '当前环境暂不支持广告');
+    });
   },
 
   hint() {
