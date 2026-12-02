@@ -85,11 +85,13 @@ Page({
     }
   },
 
-  // Boss 战答题阶段：只读中文题干，不读英文答案
+  // Boss 战答题阶段：读中文题干，不读英文答案
   speakQuestion() {
     try {
       const q = this.data.currentQ;
-      if (q) tts.speakMeaning(q.q);
+      if (!q) return;
+      if (q.type === 'choice') tts.speakEnglish(q.q); // 选义题题干是英文单词
+      else tts.speakMeaning(q.q);                     // 拼写题题干仍是中文释义
     } catch (e) {}
   },
 
@@ -139,17 +141,17 @@ Page({
   onRight() {
     const q = this.data.currentQ;
     // 答对后朗读：英文 + 中文，强化记忆（朗读失败不得影响流程）
-    try { tts.speakWord({ w: q.answer, p: q.phonetic, m: q.q }); } catch (e) {}
+    try { tts.speakWord({ w: q.answer, p: q.phonetic, m: q.meaning || q.q }); } catch (e) {}
     storage.addKilled(1);
     storage.addStat(1, 0);
-    storage.recordReview({ w: q.answer, p: q.phonetic, m: q.q }, true);
+    storage.recordReview({ w: q.answer, p: q.phonetic, m: q.meaning || q.q }, true);
     this.setData({ feedback: 'right', killed: this.data.killed + 1 });
     this.scheduleAdvance(2000);
   },
 
   onWrong() {
     const q = this.data.currentQ;
-    const rec = { w: q.answer, p: q.phonetic || '', m: q.q || '' };
+    const rec = { w: q.answer, p: q.phonetic || '', m: q.meaning || q.q || '' };
     storage.addStat(0, 1);
     storage.recordReview(rec, false);
     // 答错不涨成长，词进错词本留着以后清剿
