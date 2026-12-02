@@ -26,7 +26,10 @@ const STAGES = [
 const UNIT_NAMES = ['', '基础入门', '词块进阶', '语境突破', '高分冲刺'];
 // v8/v9 平铺词库在地图里切 4 段，章节页沿用同一套段名
 const SEGMENT_NAMES = ['', '入门高频', '进阶高频', '冲刺高频', '压轴高频'];
-const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
+// 7A~9A：地图按 Unit1-2/3-4/5-6/7-8 四段，章节页沿用（0 位是空占位）
+const JUNIOR_SEG_NAMES = ['', 'Unit 1-2', 'Unit 3-4', 'Unit 5-6', 'Unit 7-8'];
+// 9B 只有 4 个真实单元，章节页直接显示 Unit 1~4
+const JUNIOR_UNIT_NAMES = ['', 'Unit 1', 'Unit 2', 'Unit 3', 'Unit 4', 'Unit 5', 'Unit 6', 'Unit 7', 'Unit 8'];
 
 // 智能抽词：优先抽本单元练得少的词。
 // 熟悉度 = 练习次数 collected[word].n × 2 + 极小扰动(0~0.5)。
@@ -227,7 +230,7 @@ Page(Object.assign({}, vp.behavior, {
 
   onLoad(options) {
     // 章节页按册次+单元出题：大地图带入 v/u，页内也可改
-    const range = vp.init(this, options || {}, { maxVol: 9, minUnit: 1, noMixed: true, virtualUnits: true });
+    const range = vp.init(this, options || {}, { maxVol: 27, minUnit: 1, noMixed: true, virtualUnits: true });
     this.applyRange(range.v, range.u);
   },
 
@@ -299,8 +302,8 @@ Page(Object.assign({}, vp.behavior, {
 
     this.setData({
       unit: u,
-      volName: VOL_NAMES[v] || ('第' + v + '册'),
-      unitName: (v >= 8 ? SEGMENT_NAMES : UNIT_NAMES)[u] || ('第' + u + '单元'),
+      volName: vp.VOL_NAMES[v] || ('第' + v + '册'),
+      unitName: (vp.isPaired(v) ? JUNIOR_SEG_NAMES : (vp.isJunior(v) ? JUNIOR_UNIT_NAMES : (vp.isFlat(v) ? SEGMENT_NAMES : UNIT_NAMES)))[u] || ('第' + u + '单元'),
       stages: stagesView,
       totalCount: totalCount,
     });
