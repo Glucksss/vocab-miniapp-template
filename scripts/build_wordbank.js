@@ -169,8 +169,11 @@ function main() {
     '// 由 vocab-miniapp-factory/scripts/build_wordbank.js 生成，仅含来源已有的音标/释义\nmodule.exports = ' +
     JSON.stringify(details, null, 0) + ';\n', 'utf8');
 
-  const blank = ['rich_lite.js', 'coll_add.js'].filter(f => !fs.existsSync(path.join(dataDir, f)));
-  blank.forEach(f => fs.writeFileSync(path.join(dataDir, f), 'module.exports = {};\n', 'utf8'));
+  // rich_lite 是词卡数组（wordCard.js 用 .forEach），coll_add 是按册索引的对象。初始形态必须匹配，否则词卡加载崩。
+  if (!fs.existsSync(path.join(dataDir, 'rich_lite.js')))
+    fs.writeFileSync(path.join(dataDir, 'rich_lite.js'), 'module.exports = [];\n', 'utf8');
+  if (!fs.existsSync(path.join(dataDir, 'coll_add.js')))
+    fs.writeFileSync(path.join(dataDir, 'coll_add.js'), 'module.exports = {};\n', 'utf8');
 
   console.log('词库生成完成: ' + words.length + ' 词 / ' + levels.length + ' 关');
   console.log('空释义词数: ' + words.filter(x => !x.m).length + '（未编造，仅留空）');
