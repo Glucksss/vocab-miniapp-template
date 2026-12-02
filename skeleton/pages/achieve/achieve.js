@@ -4,7 +4,7 @@ Page({
   data: {
     tab: 'badge',       // badge | book
     badges: [],
-    badgeStat: null,
+    badgeStat: { earned: 0, total: 0, pct: 0 },
     collected: [],
     collectedCount: 0,
     filter: '',
@@ -19,9 +19,12 @@ Page({
     const all = storage.getCollected();
     const earned = storage.checkBadges();
     this.allCollected = all;
+    // 百分比在 JS 侧算成整数再传给模板，避免 33.33333333333333% 这种长小数
+    const stat = storage.badgeCount() || { earned: 0, total: 0 };
+    stat.pct = stat.total > 0 ? Math.round(stat.earned * 100 / stat.total) : 0;
     this.setData({
       badges: storage.getBadges(),
-      badgeStat: storage.badgeCount(),
+      badgeStat: stat,
       collected: all.slice(0, 60),
       collectedCount: all.length,
       shown: all.slice(0, 60),
