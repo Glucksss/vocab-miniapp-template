@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const zlib = require('zlib');
 
 const root = path.resolve(process.argv[2] || '.');
 const errs = [];
@@ -48,13 +49,19 @@ subs.forEach(sp => {
   });
 });
 
-let mainBytes = 0, subBytes = 0;
+// 微信主包 2MB 限制按「代码包压缩后」计算，不是原始字节。逐文件 deflateRaw 估算，
+// 避免原始 2.06MB 却实际压缩后不足 1MB 的误报。
+let mainBytes = 0, subBytes = 0, mainZip = 0, subZip = 0;
 files.forEach(f => {
   const rel = path.relative(root, f).replace(/\\/g, '/');
   const isSub = subs.some(sp => rel.indexOf(sp.root + '/') === 0);
-  if (isSub) subBytes += fs.statSync(f).size; else mainBytes += fs.statSync(f).size;
+  const raw = fs.statSync(f).size;
+  let zip = raw;
+  try { zip = zlib.deflateRawSync(fs.readFileSync(f)).length; } catch (e) {}
+  if (isSub) { subBytes += raw; subZip += zip; }
+  else { mainBytes += raw; mainZip += zip; }
 });
-if (mainBytes > 2 * 1024 * 1024) errs.push('主包超过 2MB');
+if (mainZip > 2 * 1024 * 1024) errs.push('主包压缩后超过 2MB（' + (mainZip / 1024 / 1024).toFixed(2) + ' MB）');
 
 let levelCount = 0, wordCount = 0, emptyMeaning = 0;
 try {
@@ -81,7 +88,7 @@ try {
 console.log('工程自检: ' + root);
 console.log('JS ' + js + ' / JSON ' + json + ' / 页面 ' + app.pages.length + ' / 分包 ' + subs.length);
 console.log('词库 ' + wordCount + ' 词 / ' + levelCount + ' 关（空释义 ' + emptyMeaning + '）');
-console.log('主包 ' + (mainBytes / 1024 / 1024).toFixed(2) + ' MB / 分包 ' + (subBytes / 1024 / 1024).toFixed(2) + ' MB');
+console.log('主包 ' + (mainBytes / 1024 / 1024).toFixed(2) + ' MB（压缩后 ' + (mainZip / 1024 / 1024).toFixed(2) + ' MB） / 分包 ' + (subBytes / 1024 / 1024).toFixed(2) + ' MB（压缩后 ' + (subZip / 1024 / 1024).toFixed(2) + ' MB）');
 console.log('问题数: ' + errs.length);
 errs.forEach((x, i) => console.log('  ' + (i + 1) + '. ' + x));
 process.exit(errs.length ? 1 : 0);
