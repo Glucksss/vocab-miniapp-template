@@ -2,6 +2,16 @@ const storage = require('../../utils/storage.js');
 const tts = require('../../utils/tts.js');
 const ui = require('../../utils/ui.js');
 const levels = require('../../data/levels.js');
+const wordCard = require('../../utils/wordCard.js');
+const ad = require('../../utils/ad.js');
+
+// 语境数据的选项只有英文单词，音标从主包词表按单词索引补，答完后在原位置揭晓。
+const PHONETIC_INDEX = {};
+levels.forEach(function (lv) {
+  (lv.w || []).forEach(function (r) {
+    if (r && r[0] && r[1] && r[1] !== 'null' && !PHONETIC_INDEX[r[0]]) PHONETIC_INDEX[r[0]] = r[1];
+  });
+});
 
 // 语境数据已迁到分包A（给主包腾 424KB）。异步加载；预览环境加载失败时
 // 用主包 levels.js 的词表降级出简化题（看中文释义选英文词），保证玩法不白屏。
@@ -57,12 +67,18 @@ Page({
     current: null,
     options: [],
     // 双列选项的字母编号 + 5色循环（粉/蓝/绿/黄/紫），按 index 取，不改选项数据结构
-    optLetters: ['A','B','C','D','E','F','G','H','I'],
-    optColors: ['c0','c1','c2','c3','c4','c0','c1','c2','c3'],
+    optLetters: ['A','B','C','D','E','F','G','H'],
+    optColors: ['c0','c1','c2','c3','c4','c0','c1','c2'],
     feedback: '',
+    wrongPick: '',
+    detailOpen: false,
+    detail: null,
+    detailSaved: false,
     gameOver: false,
     star: 0,
     ultimateReady: false, // 满星已解锁终极宝箱资格
+    sessionGain: 0,
+    energyDoubled: false,
   },
 
   onLoad() {
@@ -88,6 +104,7 @@ Page({
   },
 
   start() {
+    storage.beginEnergySession(); // 开局记能量快照，结算时算本局产出供翻倍
     const words = this.data.words;
     if (!words || !words.length) return;
     // makeQuestions 直接读对象的 w/c/m 字段，必须传原对象数组，不能转成下标数组
@@ -101,23 +118,27 @@ Page({
     this.loadQuestion(0);
   },
 
-  // 语境题：题干英文释义，9个英文选项
+  // 语境题：题干英文释义，8 个英文选项（1 答案 + 7 干扰）
   makeQuestions(list) {
     const all = [];
     (ctxLevels || []).forEach(function (chunk) { all.push.apply(all, chunk); });
-    const allWords = all.map(function (x) { return x.w; });
+    const allWords = [];
+    all.forEach(function (x) { if (x && x.w && allWords.indexOf(x.w) < 0) allWords.push(x.w); });
     const qs = [];
     const shuffled = list.slice().sort(function () { return Math.random() - 0.5; });
     shuffled.forEach(function (item) {
       const pool = allWords.filter(function (w) { return w !== item.w; });
       const distract = [];
-      while (distract.length < 8 && pool.length) {
+      while (distract.length < 7 && pool.length) {
         const k = Math.floor(Math.random() * pool.length);
         const w = pool.splice(k, 1)[0];
         if (distract.indexOf(w) < 0) distract.push(w);
       }
       const opts = [item.w].concat(distract).sort(function () { return Math.random() - 0.5; });
-      qs.push({ q: item.c, answer: item.w, meaning: item.m, options: opts });
+      qs.push({
+        q: item.c, answer: item.w, meaning: item.m,
+        p: PHONETIC_INDEX[item.w] || '', options: opts,
+      });
     });
     return qs;
   },
@@ -140,24 +161,58 @@ Page({
     const q = this.data.current;
     const word = e.currentTarget.dataset.word;
     const right = word === q.answer;
-    const rec = { w: q.answer, p: '', m: q.meaning };
+    const rec = { w: q.answer, p: q.p || '', m: q.meaning };
     storage.recordReview(rec, right);
     storage.addStat(right ? 1 : 0, right ? 0 : 1);
     if (!right) { storage.addWrong(rec); ui.notify(this, ui.wrongTip()); }
     this.setData({
       feedback: right ? 'right' : 'wrong',
+      wrongPick: right ? '' : word,
       score: this.data.score + (right ? 10 : 0),
       correct: this.data.correct + (right ? 1 : 0),
     });
-    const self = this;
-    setTimeout(function () { self.advance(); }, right ? 500 : 900);
+    // 不自动跳题：答完停在本题，用户点「下一题」再走
+  },
+
+  // 手动下一题：反馈区按钮触发
+  nextQuestion() {
+    if (!this.data.feedback || this.data.gameOver) return;
+    this.advance();
   },
 
   advance() {
+    if (this.data.gameOver) return;
     const next = this.data.qIndex + 1;
     if (next >= this.data.total) { this.endGame(); return; }
     this.setData({ qIndex: next });
     this.loadQuestion(next);
+  },
+
+  // 答完后看词卡：暂停自动跳，关掉词卡再继续，避免用户还没看完就跳题
+  openWordCard() {
+    if (this.advanceTimer) { clearTimeout(this.advanceTimer); this.advanceTimer = null; }
+    const q = this.data.current;
+    if (!q) return;
+    const d = wordCard.get(q.answer);
+    if (!d) return;
+    this.setData({ detailOpen: true, detail: d, detailSaved: false });
+  },
+  closeWordCard() {
+    // 只关弹层，不跳题——回到本题继续看反馈，由「下一题」按钮控制
+    this.setData({ detailOpen: false });
+  },
+  closeWordCardAndAdvance() {
+    if (this.advanceTimer) { clearTimeout(this.advanceTimer); this.advanceTimer = null; }
+    this.setData({ detailOpen: false });
+    this.advance();
+  },
+  noop() {},
+  addDetailToWrong() {
+    const d = this.data.detail;
+    if (!d) return;
+    storage.addWrong({ w: d.w, p: d.p || '', m: d.cn || '' });
+    ui.notify(this, '已加入错词本');
+    this.setData({ detailSaved: true });
   },
 
   endGame() {
@@ -190,6 +245,23 @@ Page({
       star: star,
       earnedBadges: earned,
       ultimateReady: ultimateReady,
+      sessionGain: storage.sessionGain(),
+      energyDoubled: false,
+    });
+  },
+
+  // 结算页看视频：只翻本局答题产出的能量，不碰星级/终极箱资格/成长/词卡/补签
+  doubleEnergyByAd() {
+    if (this.data.energyDoubled || this.data.sessionGain <= 0) return;
+    const self = this;
+    const gain = this.data.sessionGain;
+    ad.show('bonus', function () {
+      const r = storage.doubleSessionGain(gain);
+      if (!r) { ui.notify(self, '这局没有可翻倍的收益'); return; }
+      self.setData({ energyDoubled: true });
+      ui.notify(self, '能量 +' + r.energy + ' 已到账');
+    }, function () {
+      ui.notify(self, '当前环境暂不支持广告');
     });
   },
 
