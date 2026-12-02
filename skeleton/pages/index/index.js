@@ -2,8 +2,7 @@ const ui = require('../../utils/ui.js');
 const levels = require('../../data/levels.js');
 const storage = require('../../utils/storage.js');
 const ad = require('../../utils/ad.js');
-
-const VOL_NAMES = ['必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
+const vp = require('../../utils/volPicker.js');
 
 // 首页 = 下一步导向：状态行 + 继续闯关大卡（唯一地图入口）+ 今日任务 + 小入口。
 // 打地鼠关卡网格已下沉到「练习」Tab，首页只保留一个闯关入口，避免长列表劝退。
@@ -43,11 +42,13 @@ Page({
     try {
       if (!wx.getStorageSync('guide_seen_v1')) this.setData({ guideOpen: true });
     } catch (e) {}
-    // 章节页换册次后同步过来的当前册次
+    // 章节页/地图换册次后同步过来的当前册次（含初中 22）
     const hv = Number(wx.getStorageSync('home_vol'));
-    if (hv >= 1 && hv <= 7 && hv - 1 !== this.data.activeVol) {
-      this.buildVol(hv - 1);
+    let hi = -1;
+    for (let i = 0; i < this.data.volumes.length; i++) {
+      if (this.data.volumes[i].v === hv) { hi = i; break; }
     }
+    if (hi >= 0 && hi !== this.data.activeVol) this.buildVol(hi);
     // 答题攒够成长值后回到首页，提示宠物进化
     const evo = storage.checkEvolution();
     if (evo) {
@@ -71,29 +72,34 @@ Page({
       volMap[lv.v].push(idx);
     });
     const volumes = [];
-    for (let v = 1; v <= 9; v++) {
+    vp.SUPPORTED_V.forEach(function (v) {
       const idxs = volMap[v] || [];
       const stars = idxs.reduce(function (s, i) { return s + storage.getStar(levels[i].id); }, 0);
       volumes.push({
         v: v,
-        name: VOL_NAMES[v - 1],
+        name: vp.VOL_NAMES[v],
         count: idxs.length,
         stars: stars,
-        special: v >= 8,
+        special: vp.isFlat(v),
       });
-    }
+    });
     const ds = storage.drawStatus();
     const bs = storage.badgeCount();
     const si = storage.streakInfo();
-    // 册次下拉按「必修课 / 选择性必修课 / 高考冲刺」三组归类
-    const withIdx = function (arr, base) {
-      return arr.map(function (v, i) { v.idx = base + i; return v; });
-    };
-    const volGroups = [
-      { title: '必修课', hint: '译林 · 第一至三册', items: withIdx(volumes.slice(0, 3), 0) },
-      { title: '选择性必修课', hint: '译林 · 第一至四册', items: withIdx(volumes.slice(3, 7), 3) },
-      { title: '高考冲刺', hint: '真题与高频词', items: withIdx(volumes.slice(7, 9), 7) },
-    ];
+    // 册次下拉按「初中 / 必修课 / 选择性必修课 / 高考冲刺」分组，idx = volumes 下标
+    const idxOf = {};
+    volumes.forEach(function (x, i) { idxOf[x.v] = i; });
+    const cat = vp.buildCatalog();
+    const volGroups = cat.volGroups.map(function (g) {
+      return {
+        title: g.title, hint: g.hint,
+        items: g.items.map(function (x) {
+          const full = idxOf[x.v] != null ? volumes[idxOf[x.v]] : x;
+          full.idx = idxOf[x.v];
+          return full;
+        }),
+      };
+    });
     this.setData({
       totalStars: storage.totalStars(),
       maxStars: levels.length * 3,
@@ -115,7 +121,8 @@ Page({
 
   // 计算当前册进度与下一站
   buildVol(activeIdx) {
-    const v = activeIdx + 1;
+    const vol = this.data.volumes[activeIdx] || {};
+    const v = vol.v || 1;
     let done = 0;
     let count = 0;
     let nextName = '';
@@ -126,7 +133,7 @@ Page({
       const star = storage.getStar(levels[i].id);
       count++;
       if (star > 0) done++;
-      else if (!nextName) nextName = v >= 8 ? ('第' + seq + '关') : ('Unit ' + levels[i].u);
+      else if (!nextName) nextName = vp.isFlat(v) ? ('第' + seq + '关') : ('Unit ' + levels[i].u);
     }
     if (!nextName) nextName = count ? '全部通关 · 再来一轮' : '开始闯关';
     this.setData({
@@ -202,8 +209,9 @@ Page({
 
   // 闯关唯一入口：跟随当前册次进大地图
   openMap() {
-    const v = this.data.activeVol + 1;
-    wx.navigateTo({ url: '/pages/map/map?v=' + (v >= 1 && v <= 7 ? v : 1) });
+    const vol = this.data.volumes[this.data.activeVol] || {};
+    const v = vol.v || 1;
+    wx.navigateTo({ url: '/pages/map/map?v=' + v });
   },
 
   // 速玩：进练习Tab（打地鼠第一张卡）
