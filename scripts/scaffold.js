@@ -10,7 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SKELETON = path.join(__dirname, '..', 'assets', 'skeleton');
+const SKELETON = path.join(__dirname, '..', 'skeleton');
 const CORE_PAGES = ['pages/index/index', 'pages/practice/practice', 'pages/treasure/treasure', 'pages/pet/pet'];
 const GAME_PAGES = {
   game: 'pages/game/game', spell: 'pages/spell/spell', timed: 'pages/timed/timed',
