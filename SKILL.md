@@ -53,7 +53,18 @@ node scripts/build_wordbank.js --ecdict ecdict.csv --wordlist words.txt --out <�
 
 删玩法要同时改三处：`app.json` 路由、入口 WXML 卡片、对应 JS 跳转函数（以及 TabBar / 我的页入口）。加玩法要在 `pages/` 建四件套、注册路由、加入口卡，并让答题走 `storage.recordReview()` 以接入成长闭环。
 
-### 4. 自校验（每次改动后必做）
+### 4. 扩展学段 / 新教材册
+
+加小学、初中或其他词库册次时，词表与词卡详情分开处理：
+
+- **词表**放主包 `data/levels.js`（或用生成器产出单册文件后 `concat`），因为答题页同步读取，应用卡预览不支持分包异步 `require`。
+- **词卡详情**（固定搭配 / 同义词等重数据）放分包，避免占主包：`pkgWordC/data/details.js` 已备好空骨架，格式 `[w, 音标, 中文, '', [[搭配EN, 中文]], [同义词]]`。
+- 册次名、学段判定、单元分段、分组全部改 `utils/volPicker.js` 一个文件（详见 `references/architecture.md` 的多学段章节）。首页与练习场的册次分组要一致。
+- 教材册之间、教材与高中之间有大量同形词，`wordCard.js` 的教材词集合 + `_junior` 标记保证义项按学段优先级取，别绕过。
+- 单位数展示走 `realUnitCount(v)`，不要拿地图 4 段卡数冒充真实单元数。
+- 数据补齐瓶颈是质量不是容量：音标、搭配、同义词查不到就留空，绝不编造；同义词源不可靠就不要塞。
+
+### 5. 自校验（每次改动后必做）
 
 ```bash
 node scripts/validate.js <项目目录>
@@ -63,7 +74,7 @@ node scripts/validate.js <项目目录>
 
 模块契约见 `references/architecture.md`，其中的参数约定（原始数组 vs 转换对象、数组参数 vs 布尔参数）是历史踩坑点，不要凭印象改。
 
-### 5. 上架
+### 6. 上架
 
 按 `references/launch-checklist.md` 逐项确认。代码侧只保证可编译和降级，剩余都是后台配置：正式 AppID、真实广告位 ID、隐私指引、最低基础库、ICP 备案、类目不要选游戏、真机逐个测朗读按钮。
 
@@ -84,9 +95,10 @@ node scripts/validate.js <项目目录>
 | `scripts/scaffold.js` | 参数化创建项目 |
 | `scripts/build_wordbank.js` | 词库双入口生成器 |
 | `scripts/validate.js` | 工程自检 |
+| `skeleton/pkgWordC/` | 教材册词卡详情分包空骨架（小学/初中扩展用） |
 | `references/gameplay-catalog.md` | 玩法增删步骤与踩坑 |
 | `references/wordbank-sources.md` | 词源格式、授权、验收标准 |
-| `references/architecture.md` | 模块契约与数据字段 |
+| `references/architecture.md` | 模块契约、多学段册次真源、同形词隔离、分包策略 |
 | `references/launch-checklist.md` | 上架清单与真机走查 |
 
 ## 交付说明
