@@ -2,6 +2,7 @@ const ui = require('../../utils/ui.js');
 const quiz = require('../../utils/quiz.js');
 const storage = require('../../utils/storage.js');
 const tts = require('../../utils/tts.js');
+const ad = require('../../utils/ad.js');
 
 // 遗忘曲线复习：从到期词生成选义题，答对推进阶段
 Page({
@@ -18,6 +19,8 @@ Page({
     current: null,
     feedback: '',
     gameOver: false,
+    sessionGain: 0,
+    energyDoubled: false,
   },
 
   onShow() {
@@ -36,6 +39,7 @@ Page({
   },
 
   startReview() {
+    storage.beginEnergySession(); // 开局记能量快照，结算时算本局产出供翻倍
     const words = storage.dueWords();
     if (!words.length) {
       ui.notify(this, '今天没有待复习的词');
@@ -88,11 +92,31 @@ Page({
     const next = this.data.qIndex + 1;
     if (next >= this.data.total) {
       const earned = storage.checkBadges();
-      this.setData({ gameOver: true, earnedBadges: earned });
+      this.setData({
+        gameOver: true,
+        earnedBadges: earned,
+        sessionGain: storage.sessionGain(),
+        energyDoubled: false,
+      });
       return;
     }
     this.setData({ qIndex: next });
     this.loadQuestion(next);
+  },
+
+  // 结算页看视频：只翻本局答题产出的能量，不碰成长/词卡/星级/补签
+  doubleEnergyByAd() {
+    if (this.data.energyDoubled || this.data.sessionGain <= 0) return;
+    const self = this;
+    const gain = this.data.sessionGain;
+    ad.show('bonus', function () {
+      const r = storage.doubleSessionGain(gain);
+      if (!r) { ui.notify(self, '这局没有可翻倍的收益'); return; }
+      self.setData({ energyDoubled: true });
+      ui.notify(self, '能量 +' + r.energy + ' 已到账');
+    }, function () {
+      ui.notify(self, '当前环境暂不支持广告');
+    });
   },
 
   backHome() { wx.navigateBack(); },
