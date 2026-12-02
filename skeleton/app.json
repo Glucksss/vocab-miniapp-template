@@ -26,28 +26,62 @@
     "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
     "list": [
-      { "pagePath": "pages/index/index", "text": "闯关", "iconPath": "images/tab/tab_map.png", "selectedIconPath": "images/tab/tab_map_on.png" },
-      { "pagePath": "pages/practice/practice", "text": "练习", "iconPath": "images/tab/tab_practice.png", "selectedIconPath": "images/tab/tab_practice_on.png" },
-      { "pagePath": "pages/treasure/treasure", "text": "宝箱", "iconPath": "images/tab/tab_chest.png", "selectedIconPath": "images/tab/tab_chest_on.png" },
-      { "pagePath": "pages/pet/pet", "text": "我的", "iconPath": "images/tab/tab_mine.png", "selectedIconPath": "images/tab/tab_mine_on.png" }
+      {
+        "pagePath": "pages/index/index",
+        "text": "闯关",
+        "iconPath": "images/tab/tab_map.png",
+        "selectedIconPath": "images/tab/tab_map_on.png"
+      },
+      {
+        "pagePath": "pages/practice/practice",
+        "text": "练习",
+        "iconPath": "images/tab/tab_practice.png",
+        "selectedIconPath": "images/tab/tab_practice_on.png"
+      },
+      {
+        "pagePath": "pages/treasure/treasure",
+        "text": "宝箱",
+        "iconPath": "images/tab/tab_chest.png",
+        "selectedIconPath": "images/tab/tab_chest_on.png"
+      },
+      {
+        "pagePath": "pages/pet/pet",
+        "text": "我的",
+        "iconPath": "images/tab/tab_mine.png",
+        "selectedIconPath": "images/tab/tab_mine_on.png"
+      }
     ]
   },
   "subPackages": [
     {
       "root": "pkgWordA",
       "name": "vocabA",
-      "pages": ["load"]
+      "pages": [
+        "load"
+      ]
     },
     {
       "root": "pkgWordB",
       "name": "vocabB",
-      "pages": ["load"]
+      "pages": [
+        "load"
+      ]
+    },
+    {
+      "root": "pkgWordC",
+      "name": "vocabC",
+      "pages": [
+        "load"
+      ]
     }
   ],
   "preloadRule": {
     "pages/index/index": {
       "network": "all",
-      "packages": ["vocabA", "vocabB"]
+      "packages": [
+        "vocabA",
+        "vocabB"
+      ]
     }
   },
   "window": {
