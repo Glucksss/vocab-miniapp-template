@@ -36,10 +36,10 @@ Page({
     try { tts.stop(); } catch (e) {}
   },
 
-  // 限时风暴：读中文题干，不读英文选项（避免报答案）
+  // 固定「看英文选中文」：题干是英文单词，读英文；中文是选项，不读以免报答案
   speakQuestion() {
     try {
-      if (this.data.currentQ) tts.speakMeaning(this.data.currentQ.q);
+      if (this.data.currentQ) tts.speakEnglish(this.data.currentQ.q);
     } catch (e) {}
   },
 
@@ -54,13 +54,23 @@ Page({
     }, 1000);
   },
 
+  // 固定「看英文单词选中文释义」：判题 key 仍是英文原词，选项只多一个 label 展示字段。
   nextQuestion() {
     if (this.qIdx >= this.pool.length) this.qIdx = 0;
     const item = this.pool[this.qIdx++];
     const ans = quiz.toWord(item);
-    const distract = quiz.shuffle(this.pool.filter(function (x) { return x[0] !== ans.w; })).slice(0, 3).map(quiz.toWord);
+    const rightLabel = quiz.shortMeaning(ans.m);
+    const seen = {}; seen[rightLabel] = true;
+    const opts = [{ w: ans.w, label: rightLabel }];
+    quiz.shuffle(this.pool.filter(function (x) { return x[0] !== ans.w; })).forEach(function (x) {
+      if (opts.length >= 4) return;
+      const sm = quiz.shortMeaning(x[2]);
+      if (!sm || seen[sm]) return;
+      seen[sm] = true;
+      opts.push({ w: x[0], label: sm });
+    });
     this.setData({
-      currentQ: { q: ans.m, answer: ans.w, phonetic: ans.p, options: quiz.shuffle([ans].concat(distract)) },
+      currentQ: { q: ans.w, answer: ans.w, meaning: ans.m, phonetic: ans.p, options: quiz.shuffle(opts) },
       feedback: '', wrongPick: '',
     });
   },
@@ -77,9 +87,9 @@ Page({
         combo: combo, correct: this.data.correct + 1, total: this.data.total + 1,
       });
       storage.addStat(1, 0);
-      storage.recordReview({ w: this.data.currentQ.answer, p: this.data.currentQ.phonetic, m: this.data.currentQ.q }, true);
+      storage.recordReview({ w: this.data.currentQ.answer, p: this.data.currentQ.phonetic, m: this.data.currentQ.meaning }, true);
     } else {
-      const wrongWord = { w: this.data.currentQ.answer, p: this.data.currentQ.phonetic, m: this.data.currentQ.q };
+      const wrongWord = { w: this.data.currentQ.answer, p: this.data.currentQ.phonetic, m: this.data.currentQ.meaning };
       const list = this.data.wrongWords.slice();
       if (!list.some(function (x) { return x.w === wrongWord.w; })) list.push(wrongWord);
       this.setData({ feedback: 'wrong', wrongPick: word, combo: 0, total: this.data.total + 1, wrongWords: list });
