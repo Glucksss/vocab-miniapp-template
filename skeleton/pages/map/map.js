@@ -31,9 +31,11 @@ const ULTIMATE_BALL = { left: 217, top: 1900 };
 const UNIT_NAMES = ['基础入门', '词块进阶', '语境突破', '高分冲刺'];
 // v8/v9 是平铺词库，地图切成 4 个虚拟段，文案叫「第N段」而不是「Unit N」
 const SEGMENT_NAMES = ['入门高频', '进阶高频', '冲刺高频', '压轴高频'];
+// 7A~9A 有 8 个真实单元，地图按 Unit1-2/3-4/5-6/7-8 四段展示
+const JUNIOR_SEG_NAMES = ['Unit 1-2', 'Unit 3-4', 'Unit 5-6', 'Unit 7-8'];
+// 9B 只有 4 个真实单元，四张卡直接对应 Unit1-4
+const JUNIOR_UNIT_NAMES = ['Unit 1', 'Unit 2', 'Unit 3', 'Unit 4'];
 const UNIT_BADGES = ['🚀', '📚', '🔍', '⭐'];
-// 译林 7 册是 4 单元结构；v8/v9 是平铺词库，按关卡顺序切 4 段复用同一套地图。
-const VOL_NAMES = ['', '必修一', '必修二', '必修三', '选择性必修一', '选择性必修二', '选择性必修三', '选择性必修四', '高考3500', '真题高频'];
 const CARD_Y = [0.075, 0.265, 0.455, 0.645, 0.835]; // 5 张卡片纵向位置
 
 // 功能球都在卡片之间的空隙里（球 top=373/805/1161，卡片区间 95-225/499-629/904-1034/1309-1439/1714-1844），
@@ -44,7 +46,7 @@ Page(Object.assign({}, vp.behavior, {
   data: Object.assign({}, vp.data(), {
     chestBalls: [],
     cards: [],
-    volName: '必修一',
+    volName: '高中必修一',
     subtitle: 'Unit 1–4 核心词汇',
     earned: 0,
     maxStars: 0,
@@ -62,8 +64,8 @@ Page(Object.assign({}, vp.behavior, {
   }),
 
   onLoad(options) {
-    // virtualUnits:true 让 v8/v9 平铺词库在地图里显示成 4 个虚拟段
-    const range = vp.init(this, options || {}, { maxVol: 9, minUnit: 1, noMixed: true, virtualUnits: true });
+    // virtualUnits:true 让 v8/v9 平铺词库、初中译林册在地图里显示成 4 个虚拟段
+    const range = vp.init(this, options || {}, { maxVol: 27, minUnit: 1, noMixed: true, virtualUnits: true });
     this.volV = range.v;
     this.loadData();
   },
@@ -71,14 +73,14 @@ Page(Object.assign({}, vp.behavior, {
   // 大地图只选册次：点册次立即重绘（无单元概念，不同于答题页）
   switchVol(e) {
     const v = Number(e.currentTarget.dataset.v);
-    if (v < 1 || v > 9) return;
+    if (vp.SUPPORTED_V.indexOf(v) < 0) return;
     this.setData({ activeVol: v, volOpen: false });
     this.applyRange(v, 0);
   },
 
   // 页内换册次：重绘地图并同步首页大地图册次
   applyRange(v, u) {
-    const vv = (v >= 1 && v <= 9) ? v : 1;
+    const vv = vp.SUPPORTED_V.indexOf(Number(v)) >= 0 ? Number(v) : 1;
     this.volV = vv;
     wx.setStorageSync('home_vol', vv);
     wx.setStorageSync('practice_vol', vv);
@@ -93,7 +95,9 @@ Page(Object.assign({}, vp.behavior, {
     const all = rows.map(function (r) { return r.lv; });
     const globalIdx = rows.map(function (r, i) { return i; });
     const unitOf = function (i) { return rows[i].u; };
-    const labelNames = volV >= 8 ? SEGMENT_NAMES : UNIT_NAMES;
+    const labelNames = vp.isPaired(volV) ? JUNIOR_SEG_NAMES
+      : (vp.isJunior(volV) ? JUNIOR_UNIT_NAMES
+        : (vp.isFlat(volV) ? SEGMENT_NAMES : UNIT_NAMES));
 
     // 信息条：整本进度口径（已通关关数 / 单元数 / 总词数 / 百分比），全部按真实数据算
     let earned = 0;
@@ -112,7 +116,10 @@ Page(Object.assign({}, vp.behavior, {
     });
     const total = globalIdx.length;
     const progress = total ? Math.round(cleared * 100 / total) : 0;
-    const unitCount = Object.keys(unitSet).length;
+    // 展示用真实教材单元数（7A=8、未来小学册按实际、v8/v9 平铺维持 4），
+    // 不用 unitSet（那是地图 4 段虚拟卡的数量，会误导成「4 单元」）。
+    const unitCount = vp.realUnitCount(volV);
+    const subtitle = (vp.isFlat(volV) ? '第 1–4 段' : ('Unit 1–' + unitCount)) + ' 核心词汇';
 
     // 4 个宝箱球：坐标已是卡片间隙中点的画布像素，直接用
     // cleared=该单元所有关卡是否都拿到星（即通关），用于点击时区分两态弹窗
@@ -203,7 +210,8 @@ Page(Object.assign({}, vp.behavior, {
     });
 
     this.setData({
-      volName: VOL_NAMES[volV] || ('第' + volV + '册'),
+      volName: vp.VOL_NAMES[volV] || ('第' + volV + '册'),
+      subtitle: subtitle,
       chestBalls: chestBalls,
       ultimateBall: ultimateBall,
       cards: cards,
