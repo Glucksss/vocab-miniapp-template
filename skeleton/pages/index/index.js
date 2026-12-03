@@ -4,6 +4,14 @@ const storage = require('../../utils/storage.js');
 const ad = require('../../utils/ad.js');
 const vp = require('../../utils/volPicker.js');
 
+// 首次引导学段选择：小学取 3A，初中取 7A，高中兜底取必修一。
+// 选择结果写 practice_vol + home_vol，所有玩法默认跟随；没选过就按高中必修一。
+const GUIDE_STAGE_V = { primary: 10, junior: 22, high: 1 };
+function guideStageOfV(v) {
+  const k = vp.groupKeyOf(v);
+  return k === 'primary' || k === 'junior' ? k : 'high';
+}
+
 // 首页 = 下一步导向：状态行 + 继续闯关大卡（唯一地图入口）+ 今日任务 + 小入口。
 // 打地鼠关卡网格已下沉到「练习」Tab，首页只保留一个闯关入口，避免长列表劝退。
 Page({
@@ -30,6 +38,8 @@ Page({
     rewardOpen: false,
     // 首次三步引导浮层：新用户第一次进首页自动弹一次，看过写本地标记不再打扰
     guideOpen: false,
+    guideStage: 'high',
+    guidePicked: false,
     maxStars: 0,
     streakBest: 0,
     freezes: 0,
@@ -39,8 +49,12 @@ Page({
   onShow() {
     this.refresh();
     // 首次引导：只弹一次，本地标记持久化（用独立 key，不污染主存档）
+    // 弹出前先同步已有学段；老用户即使重看引导也不会被兜底默认覆盖。
     try {
-      if (!wx.getStorageSync('guide_seen_v1')) this.setData({ guideOpen: true });
+      if (!wx.getStorageSync('guide_seen_v1')) {
+        this.syncGuideStage();
+        this.setData({ guideOpen: true });
+      }
     } catch (e) {}
     // 章节页/地图换册次后同步过来的当前册次（含初中 22）
     const hv = Number(wx.getStorageSync('home_vol'));
@@ -154,7 +168,16 @@ Page({
   },
 
   switchVol(e) {
-    this.buildVol(Number(e.currentTarget.dataset.idx));
+    const idx = Number(e.currentTarget.dataset.idx);
+    this.buildVol(idx);
+    // 首页换册次即写入统一偏好，进打地鼠/拼写/背诵/地图都跟随这个学段。
+    const vol = this.data.volumes[idx] || {};
+    if (vol.v) {
+      try {
+        wx.setStorageSync('practice_vol', vol.v);
+        wx.setStorageSync('home_vol', vol.v);
+      } catch (err) {}
+    }
     this.setData({ volOpen: false });
   },
 
@@ -170,17 +193,54 @@ Page({
     this.setData({ rewardOpen: !this.data.rewardOpen });
   },
 
-  // 首次引导：跳过 / 开始闯关 都写标记并关闭，保证只弹一次
-  closeGuide() {
+  // 首次引导：把已有学段同步到选择区。没有偏好时高亮高中，但 guidePicked=false，
+  // 点跳过/开始才写兜底默认，避免用户只是重看引导就被改回必修一。
+  syncGuideStage() {
+    let v = 0;
+    try {
+      v = Number(wx.getStorageSync('practice_vol')) || 0;
+      if (!v) v = Number(wx.getStorageSync('home_vol')) || 0;
+    } catch (e) {}
+    if (v && vp.SUPPORTED_V.indexOf(v) >= 0) {
+      this.setData({ guideStage: guideStageOfV(v), guidePicked: true });
+    } else {
+      this.setData({ guideStage: 'high', guidePicked: false });
+    }
+  },
+  applyGuideVolume(v) {
+    try {
+      wx.setStorageSync('practice_vol', v);
+      wx.setStorageSync('home_vol', v);
+    } catch (e) {}
+    let idx = -1;
+    for (let i = 0; i < this.data.volumes.length; i++) {
+      if (this.data.volumes[i].v === v) { idx = i; break; }
+    }
+    this.buildVol(idx >= 0 ? idx : this.data.activeVol);
+  },
+  selectGuideStage(e) {
+    const stage = e.currentTarget.dataset.stage;
+    const v = GUIDE_STAGE_V[stage];
+    if (!v) return;
+    this.setData({ guideStage: stage, guidePicked: true });
+    this.applyGuideVolume(v);
+  },
+  finishGuide(go) {
+    // 没手动选过学段：按确认过的兜底默认写高中必修一。
+    if (!this.data.guidePicked) this.applyGuideVolume(GUIDE_STAGE_V.high);
     try { wx.setStorageSync('guide_seen_v1', true); } catch (e) {}
     this.setData({ guideOpen: false });
+    if (go) wx.navigateTo({ url: '/pages/game/game' });
+  },
+  closeGuide() {
+    this.finishGuide(false);
   },
   startGuide() {
-    this.closeGuide();
-    wx.navigateTo({ url: '/pages/game/game' });
+    this.finishGuide(true);
   },
   // 标题旁「?」：随时重看三步引导（不重写标记）
   openGuide() {
+    this.syncGuideStage();
     this.setData({ guideOpen: true });
   },
   // 断签时用补签卡恢复连续天数
