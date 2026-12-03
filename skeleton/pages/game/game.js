@@ -216,6 +216,7 @@ Page(Object.assign({}, vp.behavior, {
       this.advance();
       return;
     }
+    if (!ui.answerGate(500)) return; // 连点节流：打地鼠节奏快，用 500ms 不误伤连续作答
     const word = e.currentTarget.dataset.word;
     if (!word) return;
     const q = this.questionBank[this.data.qIndex];
