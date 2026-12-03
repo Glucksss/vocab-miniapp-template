@@ -28,22 +28,33 @@
         <view class="vol-trigger-icon">🎯</view>
         <view class="vol-trigger-text">
           <text class="vol-trigger-cap">点击换册次 / 单元范围</text>
-          <text class="vol-trigger-name">{{volumes[activeVol-1].name}} · {{activeUnit === 0 ? '整册混合' : 'Unit ' + activeUnit}}</text>
+          <text class="vol-trigger-name">{{activeVolName}} · {{activeUnit === 0 ? '整册混合' : 'Unit ' + activeUnit}}</text>
         </view>
       </view>
       <view class="vol-trigger-right"><view class="vol-caret {{volOpen ? 'vol-caret-open' : ''}}"></view></view>
     </view>
     <view class="vol-panel" wx:if="{{volOpen}}">
-      <view class="vol-group" wx:for="{{volGroups}}" wx:key="title" wx:for-item="g">
-        <view class="vol-group-head"><text class="vol-group-title">{{g.title}}</text><text class="vol-group-hint">{{g.hint}}</text></view>
-        <view class="vol-group-items">
-          <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
-            <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+      <view class="vol-version-row">
+        <text class="vol-version-cap">教材版本</text>
+        <view class="vol-version-pill vol-version-current">译林版 · 当前</view>
+        <view class="vol-version-pill vol-version-plan">其他版本 · 规划中</view>
+        <text class="vol-version-tip">规划示例：人教版、沪教版等</text>
+      </view>
+      <view class="vol-tabs">
+        <view class="vol-tab {{activeVolTab === g.key ? 'vol-tab-on' : ''}}" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" data-tab="{{g.key}}" bindtap="switchVolTab">{{g.tabName}}</view>
+      </view>
+      <scroll-view class="vol-tab-body" scroll-y>
+        <view class="vol-group" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" wx:if="{{activeVolTab === g.key}}">
+          <view class="vol-group-head"><text class="vol-group-hint">{{g.hint}}</text></view>
+          <view class="vol-group-items">
+            <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
+              <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+            </view>
           </view>
         </view>
-      </view>
+      </scroll-view>
       <view class="vol-group">
-        <view class="vol-group-head"><text class="vol-group-title">② 出题范围</text><text class="vol-group-hint">选单元只出该单元，整册混合全册随机</text></view>
+        <view class="vol-group-head"><text class="vol-group-title">出题范围</text><text class="vol-group-hint">选单元只出该单元，整册混合全册随机</text></view>
         <view class="vol-group-items">
           <view class="vol-opt {{activeUnit === item.u ? 'vol-opt-on' : ''}}" wx:for="{{unitOptions}}" wx:key="u" data-u="{{item.u}}" bindtap="switchUnit">
             <text class="vol-opt-name">{{item.name}}</text><text class="vol-opt-check" wx:if="{{activeUnit === item.u}}">✓</text>
@@ -92,6 +103,7 @@
         <view><text class="rs-num">{{correct}}</text><text class="rs-label">拼对</text></view>
         <view><text class="rs-num">{{score}}</text><text class="rs-label">得分</text></view>
       </view>
+      <button class="ad-earn-btn" wx:if="{{!energyDoubled && sessionGain > 0}}" bindtap="doubleEnergyByAd">📺 看视频 · 本局能量翻倍</button>
       <button class="btn-primary result-btn" bindtap="backHome">返回地图</button>
     </view>
   </view>
