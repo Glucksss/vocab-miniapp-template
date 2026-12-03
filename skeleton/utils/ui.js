@@ -41,4 +41,19 @@ function wrongTip() {
   return WRONG_TIPS[Math.floor(Math.random() * WRONG_TIPS.length)];
 }
 
-module.exports = { showLoading, hideLoading, showToast, showModal, call, notify, wrongTip };
+// 答题节流：两次判题之间至少间隔 gap 毫秒，挡连点/脚本秒选刷奖励。
+// 只拦"提交答案"这一刻，不拦逐字母输入、不拦"下一题"按钮——正常用户看题+点击远超阈值，无感。
+// 用模块级时间戳，所有玩法页共用，连续快速答不同词也会被拦住。
+// 时间倒退（用户改系统时间）时以 0 间隔处理，不因负值而放行。
+// 默认 1000ms；限时风暴自动跳题仅 350ms，调用时传 300 避免误伤快节奏作答。
+const MIN_ANSWER_GAP = 1000;
+let _lastAnswerAt = 0;
+function answerGate(gap) {
+  const g = typeof gap === 'number' && gap > 0 ? gap : MIN_ANSWER_GAP;
+  const now = Date.now();
+  if (_lastAnswerAt && now - _lastAnswerAt < g) return false;
+  _lastAnswerAt = now;
+  return true;
+}
+
+module.exports = { showLoading, hideLoading, showToast, showModal, call, notify, wrongTip, answerGate };
