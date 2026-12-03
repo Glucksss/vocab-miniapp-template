@@ -53,14 +53,25 @@ function buildCatalog() {
   const byV = {};
   volumes.forEach(function (x) { byV[x.v] = x; });
   const pick = function (vs) { return vs.map(function (v) { return byV[v]; }).filter(Boolean); };
+  // title 是分组全称（首页/宠物页分组标题用），tabName 是弹出面板 Tab 的短名（窄屏一行放得下）。
   const volGroups = [
-    { title: '小学', hint: '译林 · 三至六年级', items: pick([10, 11, 12, 13, 14, 15, 16, 17]) },
-    { title: '初中', hint: '译林 · 七至九年级', items: pick([22, 23, 24, 25, 26, 27]) },
-    { title: '高中必修课', hint: '译林 · 第一至三册', items: pick([1, 2, 3]) },
-    { title: '高中选择性必修课', hint: '译林 · 第一至四册', items: pick([4, 5, 6, 7]) },
-    { title: '高考冲刺', hint: '真题与高频词', items: pick([8, 9]) },
+    { key: 'primary', title: '小学', tabName: '小学', hint: '译林 · 三至六年级', items: pick([10, 11, 12, 13, 14, 15, 16, 17]) },
+    { key: 'junior', title: '初中', tabName: '初中', hint: '译林 · 七至九年级', items: pick([22, 23, 24, 25, 26, 27]) },
+    { key: 'h1', title: '高中必修课', tabName: '高中必修', hint: '译林 · 第一至三册', items: pick([1, 2, 3]) },
+    { key: 'h2', title: '高中选择性必修课', tabName: '高中选必', hint: '译林 · 第一至四册', items: pick([4, 5, 6, 7]) },
+    { key: 'sprint', title: '高考冲刺', tabName: '高考冲刺', hint: '真题与高频词', items: pick([8, 9]) },
   ];
   return { volumes: volumes, volGroups: volGroups };
+}
+
+// 某册次属于哪个分组（用于下拉默认展开该组 Tab）
+function groupKeyOf(v) {
+  v = Number(v);
+  if (isPrimary(v)) return 'primary';
+  if (isJunior(v)) return 'junior';
+  if (v >= 1 && v <= 3) return 'h1';
+  if (v >= 4 && v <= 7) return 'h2';
+  return 'sprint';
 }
 
 function unitsOf(v, virtual) {
@@ -137,6 +148,7 @@ function data() {
     activeUnit: 0,
     unitOptions: unitsOf(1),
     volOpen: false,
+    activeVolTab: groupKeyOf(1), // 下拉默认展开当前册次所在分组
   };
 }
 
@@ -168,6 +180,7 @@ function init(page, options, opts) {
     activeUnit: u,
     unitOptions: optsU,
     volOpen: false,
+    activeVolTab: groupKeyOf(v),
   });
   return { v: v, u: u };
 }
@@ -187,7 +200,19 @@ function switchVol(e) {
     activeVolName: VOL_NAMES[v] || ('第' + v + '册'),
     unitOptions: opts,
     activeUnit: unit,
+    activeVolTab: groupKeyOf(v),
   });
+  // 选完册次就记全局偏好：其它玩法与首页下次进入都跟随这个学段。
+  wx.setStorageSync('practice_vol', v);
+  wx.setStorageSync('practice_unit', unit);
+  wx.setStorageSync('home_vol', v);
+}
+
+// 切换册次下拉顶部的分组 Tab（只改高亮，不换册次、不换单元）
+function switchVolTab(e) {
+  const key = e.currentTarget.dataset.tab;
+  if (!key) return;
+  this.setData({ activeVolTab: key });
 }
 
 function switchUnit(e) {
@@ -196,6 +221,7 @@ function switchUnit(e) {
   this.setData({ activeUnit: u, volOpen: false });
   wx.setStorageSync('practice_vol', this.data.activeVol);
   wx.setStorageSync('practice_unit', u);
+  wx.setStorageSync('home_vol', this.data.activeVol);
   if (typeof this.applyRange === 'function') {
     this.applyRange(this.data.activeVol, u);
   }
@@ -206,6 +232,7 @@ const behavior = {
   closeVolMenu: closeVolMenu,
   switchVol: switchVol,
   switchUnit: switchUnit,
+  switchVolTab: switchVolTab,
 };
 
 module.exports = {
@@ -217,6 +244,7 @@ module.exports = {
   wordsOfUnit: wordsOfUnit,
   realUnitCount: realUnitCount,
   buildCatalog: buildCatalog,
+  groupKeyOf: groupKeyOf,
   VOL_NAMES: VOL_NAMES,
   SUPPORTED_V: SUPPORTED_V,
   isFlat: isFlat,
