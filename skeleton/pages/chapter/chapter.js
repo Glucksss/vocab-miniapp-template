@@ -238,8 +238,9 @@ Page(Object.assign({}, vp.behavior, {
   applyRange(v, u) {
     this.unit = u;
     this.volV = v;
-    // 同步首页大地图当前册次，避免"章节在必修二、地图还显示必修一"
+    // 同步首页大地图与练习默认册次，避免"章节在必修二、其它玩法还停在必修一"
     wx.setStorageSync('home_vol', v);
+    wx.setStorageSync('practice_vol', v);
     this.stopTimer();
     this.stopAdvance();
     this.earnedStar = 0;
@@ -355,6 +356,7 @@ Page(Object.assign({}, vp.behavior, {
 
   tapOption(e) {
     if (this.data.feedback || !this.data.current) return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     this.stopTimer();
     const label = e.currentTarget.dataset.label;
     const q = this.data.current;
@@ -368,6 +370,7 @@ Page(Object.assign({}, vp.behavior, {
 
   submitTyping() {
     if (this.data.feedback || !this.data.current || this.data.spellLocked) return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     this.stopTimer();
     const q = this.data.current;
     const typed = String(this.data.typed || '').trim().toUpperCase().replace(/\s+/g, ' ');
