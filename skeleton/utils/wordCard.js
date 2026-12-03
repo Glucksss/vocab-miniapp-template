@@ -144,8 +144,10 @@ function mergeAdd() {
   if (addMerged) return;
   addMerged = true;
   let synDict, collDict;
-  try { synDict = require('../pkgWordA/data/syn_add.js'); } catch (e) {}
-  try { collDict = require('../pkgWordA/data/coll_add_ext.js'); } catch (e) {}
+  // 这两个补充表体量很小（压缩后约 11KB），放在主包里同步取，
+  // 不让主包代码去同步 require 分包——上架环境不支持，会静默丢掉高中搭配/同义词。
+  try { synDict = require('../data/syn_add_ext.js'); } catch (e) {}
+  try { collDict = require('../data/coll_add_ext.js'); } catch (e) {}
   Object.keys(synDict || {}).forEach(function (w) {
     if (juniorWords[w]) return;
     const d = cache[w] || basic[w];
