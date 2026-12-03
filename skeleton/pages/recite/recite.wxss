@@ -42,8 +42,13 @@
 .card-tap { position: absolute; bottom: 26rpx; font-size: 22rpx; color: #B4AED6; }
 .card-back .card-hint { left: 30rpx; }
 .card-back .card-tap { right: 30rpx; }
-.card-word { font-size: 58rpx; font-weight: 800; color: #5B4BD6; letter-spacing: 1rpx; text-align: center; padding: 0 20rpx; }
-.card-word-small { font-size: 42rpx; font-weight: 800; color: #6B5BD6; margin-bottom: 12rpx; flex-shrink: 0; }
+.card-word-row { display: flex; align-items: center; justify-content: center; max-width: 100%; }
+.card-word { font-size: 58rpx; font-weight: 800; color: #5B4BD6; letter-spacing: 1rpx; text-align: center; padding: 0 20rpx; word-break: break-all; }
+.card-word-small-row { display: flex; align-items: center; justify-content: center; max-width: 100%; margin-bottom: 12rpx; flex-shrink: 0; }
+.card-word-small { font-size: 42rpx; font-weight: 800; color: #6B5BD6; text-align: center; word-break: break-all; }
+.card-speak-btn { width: 64rpx; height: 64rpx; margin-left: 14rpx; border-radius: 50%; background: #EFECFF; border: 1rpx solid #E1DAFB; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 30rpx; line-height: 1; }
+.card-speak-btn.small { width: 54rpx; height: 54rpx; margin-left: 12rpx; font-size: 26rpx; }
+.card-speak-btn:active { background: #DED7F8; transform: scale(.94); }
 .card-phonetic { margin-top: 18rpx; font-size: 26rpx; color: #9A94BD; }
 .card-meaning { font-size: 29rpx; font-weight: 700; color: #3C3489; text-align: center; line-height: 1.4; padding: 0 8rpx; margin-bottom: 20rpx; flex-shrink: 0; }
 .back-section { width: 100%; box-sizing: border-box; text-align: left; margin-top: 16rpx; padding: 16rpx 20rpx; border-radius: 20rpx; background: rgba(255,255,255,.82); border: 1rpx solid #EAE5FB; flex-shrink: 0; }
@@ -60,10 +65,7 @@
 .nav-row { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 30rpx; padding: 0 12rpx; }
 .nav-btn { font-size: 24rpx; color: #6B5BD6; font-weight: 700; padding: 12rpx 20rpx; border-radius: 999rpx; background: #F0EDFD; }
 .nav-pos { font-size: 22rpx; color: #A29CC4; }
-.speak-wrap { display: flex; flex-direction: column; align-items: center; margin-top: 26rpx; }
-.recite-speak { padding: 16rpx 36rpx; border-radius: 999rpx; background: #FFF; border: 1rpx solid #E6E1FB; font-size: 24rpx; line-height: 1.4; color: #6B5BD6; white-space: nowrap; }
-.recite-speak:active { background: #EFECFF; transform: scale(0.97); }
-.speak-tip { margin-top: 12rpx; font-size: 20rpx; color: #7B6BD4; }
+.speak-tip { align-self: center; margin-top: 16rpx; font-size: 20rpx; color: #7B6BD4; text-align: center; }
 
 .done-card { width: 100%; background: #FFF; border-radius: 30rpx; border: 1rpx solid #E6E1FB; padding: 60rpx 24rpx; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10rpx 0 #DED7F5; }
 .done-emoji { font-size: 80rpx; }
