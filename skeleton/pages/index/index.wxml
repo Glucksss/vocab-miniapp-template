@@ -58,7 +58,7 @@
       <text class="rs-arrow {{rewardOpen ? 'rs-arrow-open' : ''}}">›</text>
     </view>
     <view class="rs-body" wx:if="{{rewardOpen}}">
-      <view class="rs-row"><text class="rs-tag rs-tag-get">赚</text><text class="rs-text">答对任意题 → ⚡能量 +1（每日加成额度内 +2）、宠物成长 +3</text></view>
+      <view class="rs-row"><text class="rs-tag rs-tag-get">赚</text><text class="rs-text">答对 → ⚡能量 +1（新词首对 +2）· 成长新词 +3 / 复习 +1 · 同一词每天只算一次，多学新词更划算</text></view>
       <view class="rs-row"><text class="rs-tag rs-tag-get">赚</text><text class="rs-text">通关开宝箱 → ⚡能量 + 🧩碎片 + 稀有词卡</text></view>
       <view class="rs-row"><text class="rs-tag rs-tag-miss">错</text><text class="rs-text">答错 → 收进错词本，每 3 错送 1 张补签卡</text></view>
       <view class="rs-sep"></view>
@@ -125,7 +125,10 @@
     </view>
   </view>
 
-  <view class="bottom-hint" data-panel="source" bindtap="openInfo">题库覆盖译林7册 · 高考3500 · 真题高频 · <text class="bh-link">数据来源</text></view>
+  <view class="bottom-hint" data-panel="source" bindtap="openInfo">
+    <text class="bh-line">当前支持：译林小学8册 · 初中6册 · 高中7册</text>
+    <text class="bh-line">高考3500 · 真题高频 · 多教材版本持续扩充 · <text class="bh-link">数据来源</text></text>
+  </view>
 
   <!-- 顶部胶囊 / 签到长条说明弹层 -->
   <view class="info-mask" wx:if="{{infoPanel}}" bindtap="closeInfo"></view>
@@ -181,12 +184,16 @@
       <text class="ip-close" bindtap="closeInfo">✕</text>
     </view>
     <view class="src-body">
-      <view class="src-row"><text class="src-k">译林词表</text><text class="src-v">来自「抗遗忘单词表」word.threeher.cn，依据 CC BY 4.0 授权，已整理改编</text></view>
+      <view class="src-row"><text class="src-k">小学词表</text><text class="src-v">译林 3A–6B 课本单词表及公开整理（莫言教育、51jiaoxi、学趣网等），逐词校对；音标缺失留空，不编造</text></view>
+      <view class="src-row"><text class="src-k">初中词表</text><text class="src-v">译林 7A–9B 课本单词表及公开整理（7A 学趣网整理，7B 译林版单词默写练习，8A–9B 公开课本单词表），逐词校对；音标缺失留空，不编造</text></view>
+      <view class="src-row"><text class="src-k">高中词表</text><text class="src-v">译林高中 7 册来自「抗遗忘单词表」word.threeher.cn，依据 CC BY 4.0 授权，已整理改编</text></view>
       <view class="src-row"><text class="src-k">音标释义</text><text class="src-v">参考 ECDICT 开源词典（MIT 许可，© 2025 Linwei），保留来源署名</text></view>
-      <view class="src-row"><text class="src-k">同义词</text><text class="src-v">由 Princeton WordNet 派生，遵循 WNL 许可</text></view>
+      <view class="src-row"><text class="src-k">固定搭配</text><text class="src-v">小学初中取自课本原短语与人工核对搭配；高中参考开源词库并人工核对</text></view>
+      <view class="src-row"><text class="src-k">同义词</text><text class="src-v">小学初中参考 MIT 学习者词库并按教材词表过滤；高中由 Princeton WordNet 派生（WNL 许可）</text></view>
       <view class="src-row"><text class="src-k">英文释义关</text><text class="src-v">取自 ECDICT 真实英文释义，非真题原句</text></view>
       <view class="src-row"><text class="src-k">真题语境关</text><text class="src-v">句子摘自历年高考真题阅读原文并注明年份地区，仅用于个人学习；如涉版权请联系下架</text></view>
       <view class="src-row"><text class="src-k">红利素材</text><text class="src-v">宠物立绘、地图与图标为 AI 生成或自主绘制</text></view>
+      <view class="src-row"><text class="src-k">多版本扩展</text><text class="src-v">其他教材版本规划中，具体上线以实际更新为准</text></view>
       <view class="src-foot">本小程序为公益学习工具，仅供个人学习使用</view>
     </view>
   </view>
@@ -197,6 +204,18 @@
     <view class="gc-head">
       <text class="gc-title">欢迎来到单词闯关</text>
       <text class="gc-sub">3 步带你上手</text>
+    </view>
+    <view class="gc-stage">
+      <view class="gc-stage-head">
+        <text class="gc-stage-title">先选你的学段</text>
+        <text class="gc-stage-desc">所有玩法默认按这个学段开始</text>
+      </view>
+      <view class="gc-stage-options">
+        <view class="gc-stage-pill {{guideStage === 'primary' ? 'on' : ''}}" data-stage="primary" bindtap="selectGuideStage">小学</view>
+        <view class="gc-stage-pill {{guideStage === 'junior' ? 'on' : ''}}" data-stage="junior" bindtap="selectGuideStage">初中</view>
+        <view class="gc-stage-pill {{guideStage === 'high' ? 'on' : ''}}" data-stage="high" bindtap="selectGuideStage">高中</view>
+      </view>
+      <text class="gc-stage-note">当前支持译林小学 / 初中 / 高中，其他教材版本规划中</text>
     </view>
     <view class="gc-steps">
       <view class="gc-step">
