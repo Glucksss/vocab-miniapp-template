@@ -77,6 +77,7 @@ Page({
   switchVol(e) {
     const v = Number(e.currentTarget.dataset.v);
     wx.setStorageSync('practice_vol', v);
+    wx.setStorageSync('home_vol', v);
     // 选册次不收起，让用户接着选出题范围
     this.setData({ activeVol: v });
     this.buildUnits(v);
@@ -138,4 +139,6 @@ Page({
   goChallenge() {
     wx.navigateTo({ url: '/pages/map/map?v=' + this.data.activeVol });
   },
+  // 规则弹窗内容区拦截冒泡，点内部文字不关弹窗
+  noop() {},
 });
