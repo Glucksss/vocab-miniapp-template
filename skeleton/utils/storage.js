@@ -312,7 +312,9 @@ function recordReview(word, right) {
   const d = load();
   const today = formatDate(new Date());
   const key = word.w;
-  const item = d.review[key] || { stage: 0, due: today, seen: 0, right: 0 };
+  const old = d.review[key];
+  const item = old || { stage: 0, due: today, seen: 0, right: 0, growDate: '' };
+  const firstRight = !old || !(old.right || 0); // 新词首次答对；含之前答错过的词
   item.seen = (item.seen || 0) + 1;
   if (right) {
     item.right = (item.right || 0) + 1;
@@ -335,22 +337,29 @@ function recordReview(word, right) {
   }
   d.collected[key].n = (d.collected[key].n || 0) + 1;
 
-  // 宠物成长与能量：都只奖励"答对"。答错不涨成长、不加能量——
-  // 成长值代表"真正学会的词"，乱答也能进化宠物会让成长失去意义。
+  // 宠物成长：新词首次答对 +3，之后再答对按复习 +1；同一个词当天只算一次成长。
+  // 能量"同词当日递减"：当天同词首次答对给全额（额度内 +2、装扮效率也累积），
+  // 当天重复答对只给基础 +1、不占加成额度、不累积装扮效率——刷同一个词的边际收益减半。
+  // 正常用户一天碰同一词最多 1–2 次（复习间隔是天级），几乎无感。
+  // 基础 +1 始终保留，守住"额度用完照常 +1、不锁学习"的产品取向；
   // 答错照样进错词本、重排遗忘计划、累计补签卡（见上方分支），靠这些软机制补偿体验。
   if (!d.pet) d.pet = JSON.parse(JSON.stringify(DEFAULT.pet));
   if (right) {
-    d.pet.exp = (d.pet.exp || 0) + 3;
+    const firstRightToday = item.growDate !== today; // 今天这个词是否首次答对
+    if (firstRightToday) {
+      d.pet.exp = (d.pet.exp || 0) + (firstRight ? 3 : 1);
+      item.growDate = today;
+    }
     // 基础能量 +1（学习是唯一铸币厂）；每日加成额度内再多 +1。
+    // 加成只对"当天首次答对的词"生效，重复刷同一词不再吃额度、不再翻倍。
     // 额度用完恢复 +1，不锁学习、不惩罚；成长值/错词/补签/星级逻辑一概不碰。
     const b = bonusState(d);
     let extra = 0;
-    if (b.used < b.quota) { b.ref.used = b.used + 1; extra = 1; }
+    if (firstRightToday && b.used < b.quota) { b.ref.used = b.used + 1; extra = 1; }
     d.pet.energy = (d.pet.energy || 0) + 1 + extra;
-    // 装扮加成：把穿戴的百分比累积到 bonusPts，攒满 100 额外多给 1 点。
-    // 只放大"答题产出"，不凭空造能量，符合"只给效率、不给准入门槛"。
+    // 装扮加成：只放大"当天首次答对"的产出，重复刷同一词不累积效率。
     const bonus = equipBonus();
-    if (bonus > 0) {
+    if (firstRightToday && bonus > 0) {
       if (!d.equip) d.equip = JSON.parse(JSON.stringify(DEFAULT.equip));
       d.equip.bonusPts = (d.equip.bonusPts || 0) + bonus;
       while (d.equip.bonusPts >= 100) {
@@ -1023,14 +1032,15 @@ function playedToday() {
 // ========== 宠物养成：词枭 ==========
 // 5 段进化，按累计成长值 exp 解锁。每阶段含立绘、主题色、称号。
 const PET_STAGES = [
-  { stage: 0, name: '词蛋',   title: '沉睡的词蛋',   exp: 0,    img: '/images/pets/pet_egg.webp',     color: '#B49BE8', desc: '一枚写着单词符文的蛋，等你唤醒它。' },
-  { stage: 1, name: '雏枭',   title: '破壳的雏枭',   exp: 180,  img: '/images/pets/pet_chick.webp',   color: '#9B8AE0', desc: '刚睁开眼，对世界充满好奇的小家伙。' },
-  { stage: 2, name: '书枭',   title: '勤学的书枭',   exp: 540,  img: '/images/pets/pet_scholar.webp', color: '#7C6FD6', desc: '戴上学士帽，开始认真读每一个单词。' },
-  { stage: 3, name: '星枭',   title: '闪耀的星枭',   exp: 1140, img: '/images/pets/pet_star.webp',    color: '#D4A437', desc: '知识与星光环绕，羽翼渐丰。' },
-  { stage: 4, name: '枭皇',   title: '词林枭皇',     exp: 3600, img: '/images/pets/pet_king.webp',    color: '#C9962B', desc: '戴上王冠，成为词汇之王。' },
+  { stage: 0, name: '词蛋',   title: '沉睡的词蛋',   exp: 0,    img: '/images/pets/pet_egg.png',     color: '#B49BE8', desc: '一枚写着单词符文的蛋，等你唤醒它。' },
+  { stage: 1, name: '雏枭',   title: '破壳的雏枭',   exp: 180,  img: '/images/pets/pet_chick.png',   color: '#9B8AE0', desc: '刚睁开眼，对世界充满好奇的小家伙。' },
+  { stage: 2, name: '书枭',   title: '勤学的书枭',   exp: 540,  img: '/images/pets/pet_scholar.png', color: '#7C6FD6', desc: '戴上学士帽，开始认真读每一个单词。' },
+  { stage: 3, name: '星枭',   title: '闪耀的星枭',   exp: 1140, img: '/images/pets/pet_star.png',    color: '#D4A437', desc: '知识与星光环绕，羽翼渐丰。' },
+  { stage: 4, name: '枭皇',   title: '词林枭皇',     exp: 6000, img: '/images/pets/pet_king.png',    color: '#C9962B', desc: '戴上王冠，成为词汇之王。' },
 ];
-// 阈值 180/540/1140/3600：答对一次 +3 成长，四档约为累计 60/180/380/1200 题。
-// 首档 60 题给新手正反馈，后面逐级拉长；满级 1200 题覆盖整个备考学期。
+// 阈值 180/540/1140/6000：新词首次答对 +3、复习答对 +1、同词当天只算一次；
+// 若全按新词首次答对估算，四档约 60/180/380/2000 题，终阶拉长到约 2000 题。
+// 首档 60 题给新手正反馈，后面逐级拉长；满级约 2000 题覆盖整个备考学期。
 // 调档后老用户由 seenStage 保底，不会因阈值上调而"进化倒退"。
 
 // 饥饿感 = 遗忘曲线到期词数量。复习完到期词归零，宠物自然"吃饱"。
@@ -1165,10 +1175,24 @@ function resetCleanPass(w) {
 // 一局结算：清掉的词传 cleared，没清掉的传 missed，更新顽固词连续局数
 function finishCleanRound(cleared, missed) {
   const d = load();
+  const list = Array.isArray(cleared) ? cleared : [];
+  const miss = Array.isArray(missed) ? missed : [];
   if (!d.cleanStreak || typeof d.cleanStreak !== 'object') d.cleanStreak = {};
-  (cleared || []).forEach(function (w) { delete d.cleanStreak[w]; });
-  (missed || []).forEach(function (w) { d.cleanStreak[w] = (Number(d.cleanStreak[w]) || 0) + 1; });
+  list.forEach(function (w) { delete d.cleanStreak[w]; });
+  miss.forEach(function (w) { d.cleanStreak[w] = (Number(d.cleanStreak[w]) || 0) + 1; });
+
+  // 清剿结算奖励：只奖励"彻底清掉"的词，答错/没清掉不给。
+  // 1 词 = 1 能量；每 5 词 = 1 装扮碎片；本轮全清额外 +3 能量。
+  // 注意：这里发的是结算奖励，不计入 beginEnergySession 的本局答题能量快照，避免看广告翻倍时重复翻奖励。
+  if (!d.pet) d.pet = JSON.parse(JSON.stringify(DEFAULT.pet));
+  if (!d.chest || typeof d.chest !== 'object') d.chest = JSON.parse(JSON.stringify(DEFAULT.chest));
+  const perfect = list.length > 0 && miss.length === 0;
+  const energy = list.length + (perfect ? 3 : 0);
+  const shards = Math.floor(list.length / 5);
+  if (energy > 0) d.pet.energy = (d.pet.energy || 0) + energy;
+  if (shards > 0) d.chest.shards = (d.chest.shards || 0) + shards;
   save();
+  return { energy: energy, shards: shards, perfect: perfect };
 }
 
 // 顽固词（连续 >=2 局没清掉），给清剿页优先排前面
