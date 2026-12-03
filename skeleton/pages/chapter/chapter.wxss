@@ -38,7 +38,7 @@
 /* 内容层统一压住装饰 */
 .pc-head, .pc-timer, .pc-word, .pc-speak, .pc-options, .spell-card, .pc-dots, .pc-answer-card, .feedback, .fb-actions { position: relative; z-index: 2; }
 .pc-head { display: flex; align-items: center; }
-.pc-chapter { font-size: 21rpx; font-weight: 700; color: #F5CE6A; white-space: nowrap; }
+.pc-chapter { font-size: 21rpx; font-weight: 700; color: #F5CE6A; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .pc-prog { flex: 1; height: 14rpx; background: rgba(255,255,255,.16); border-radius: 999rpx; overflow: hidden; margin: 0 16rpx; }
 .pc-prog-fill { height: 100%; background: linear-gradient(90deg, #FFC55A, #F2721C); border-radius: 999rpx; transition: width 0.3s; }
 .pc-count { font-size: 21rpx; font-weight: 700; color: #FFF3D0; white-space: nowrap; }
