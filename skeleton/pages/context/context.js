@@ -4,6 +4,7 @@ const ui = require('../../utils/ui.js');
 const levels = require('../../data/levels.js');
 const wordCard = require('../../utils/wordCard.js');
 const ad = require('../../utils/ad.js');
+const vp = require('../../utils/volPicker.js');
 
 // 语境数据的选项只有英文单词，音标从主包词表按单词索引补，答完后在原位置揭晓。
 const PHONETIC_INDEX = {};
@@ -15,19 +16,21 @@ levels.forEach(function (lv) {
 
 // 语境数据已迁到分包A（给主包腾 424KB）。异步加载；预览环境加载失败时
 // 用主包 levels.js 的词表降级出简化题（看中文释义选英文词），保证玩法不白屏。
-let ctxLevels = null;        // 分包加载好的真实语境数据
+let ctxRaw = null;           // 分包加载好的原始词条（按关分块，不按学段切）
+let ctxLevels = null;        // 按当前学段/册次筛过并重新分块的关卡
 let ctxLoading = null;       // 正在加载时的回调队列
 const CTX_PATH = '../../pkgWordA/data/context_levels.js';
+const CHUNK_SIZE = 15;
 
 function loadCtx(cb) {
-  if (ctxLevels) { cb(true); return; }
+  if (ctxRaw) { cb(true); return; }
   if (ctxLoading) { ctxLoading.push(cb); return; }
   ctxLoading = [cb];
   try {
     require(CTX_PATH, function (mod) {
-      ctxLevels = (mod && mod.length) ? mod : null;
+      ctxRaw = (mod && mod.length) ? mod : null;
       const list = ctxLoading || []; ctxLoading = null;
-      list.forEach(function (f) { f(!!ctxLevels); });
+      list.forEach(function (f) { f(!!ctxRaw); });
     }, function () {
       const list = ctxLoading || []; ctxLoading = null;
       list.forEach(function (f) { f(false); });
@@ -38,16 +41,58 @@ function loadCtx(cb) {
   }
 }
 
-// 降级数据：把主包词表按每 15 词一关切成简化语境关
-function fallbackLevels() {
+// 降级原始词条：应用卡预览加载不了分包时，用主包词表出简化题
+function fallbackRaw() {
   const all = [];
   levels.forEach(function (lv) {
     (lv.w || []).forEach(function (x) {
       if (x && x[0] && x[2]) all.push({ w: x[0], c: x[2], m: x[2] });
     });
   });
+  return [all];
+}
+
+// 词 -> 学段索引。跨学段同形词按小学 > 初中 > 高中归类，
+// 否则高考3500 收录面太广，会把小学词也判成高中，筛出来学段串味。
+const STAGE_INDEX = (function () {
+  const idx = {};
+  levels.forEach(function (lv) {
+    const s = vp.isPrimary(lv.v) ? 'primary' : (vp.isJunior(lv.v) ? 'junior' : 'senior');
+    (lv.w || []).forEach(function (r) {
+      if (!r || !r[0]) return;
+      if (!idx[r[0]]) idx[r[0]] = s;
+      else if (s === 'primary') idx[r[0]] = 'primary';
+      else if (s === 'junior' && idx[r[0]] !== 'primary') idx[r[0]] = 'junior';
+    });
+  });
+  return idx;
+})();
+
+// scope: { stage:'all|primary|junior|senior', v:0 或具体册次 }
+// v>0 只出该册词（地图小学/初中第5关用）；v=0 时按学段筛。筛完重新按 15 词分关。
+function buildLevels(scope) {
+  const stage = scope.stage || 'all';
+  const v = Number(scope.v) || 0;
+  const volWords = {};
+  if (v) {
+    levels.forEach(function (lv) {
+      if (lv.v !== v) return;
+      (lv.w || []).forEach(function (r) { if (r && r[0]) volWords[r[0]] = true; });
+    });
+  }
+  const picked = [];
+  const seen = {};
+  (ctxRaw || []).forEach(function (chunk) {
+    (chunk || []).forEach(function (x) {
+      if (!x || !x.w || seen[x.w]) return;
+      if (v && !volWords[x.w]) return;
+      if (!v && stage !== 'all' && STAGE_INDEX[x.w] !== stage) return;
+      seen[x.w] = true;
+      picked.push(x);
+    });
+  });
   const out = [];
-  for (let i = 0; i < all.length; i += 15) out.push(all.slice(i, i + 15));
+  for (let i = 0; i < picked.length; i += CHUNK_SIZE) out.push(picked.slice(i, i + CHUNK_SIZE));
   return out;
 }
 
@@ -55,6 +100,15 @@ function fallbackLevels() {
 Page({
   data: {
     loading: true,
+    stage: 'all',
+    stageOptions: [
+      { key: 'all', name: '全库' },
+      { key: 'primary', name: '小学' },
+      { key: 'junior', name: '初中' },
+      { key: 'senior', name: '高中' },
+    ],
+    scopeV: 0,
+    scopeName: '',
     levelIndex: 0,
     levelCount: 0,
     words: [],
@@ -81,16 +135,37 @@ Page({
     energyDoubled: false,
   },
 
-  onLoad() {
+  onLoad(options) {
     const self = this;
+    const o = options || {};
+    const v = Number(o.v) || 0;
+    const stage = vp.isPrimary(v) ? 'primary' : (vp.isJunior(v) ? 'junior' : 'senior');
+    this.pendingScope = v ? { stage: stage, v: v } : { stage: 'all', v: 0 };
     loadCtx(function (ok) {
-      if (!ok) {
-        ctxLevels = fallbackLevels();
-        self.setData({ degraded: true });
-      }
-      self.setData({ levelCount: ctxLevels.length, loading: false });
-      self.loadLevel(0);
+      if (!ok) { ctxRaw = fallbackRaw(); self.setData({ degraded: true }); }
+      self.applyScope(self.pendingScope);
     });
+  },
+
+  // 切学段/册次：重建题库并回到第 1 关。答题中不允许切换，避免成绩串档。
+  applyScope(scope) {
+    this.pendingScope = scope;
+    ctxLevels = buildLevels(scope);
+    this.setData({
+      stage: scope.stage,
+      scopeV: scope.v || 0,
+      scopeName: scope.v ? (vp.VOL_NAMES[scope.v] || ('第' + scope.v + '册')) : '',
+      levelCount: ctxLevels.length,
+      loading: false,
+    });
+    if (ctxLevels.length) this.loadLevel(0);
+    else this.setData({ gameOver: true });
+  },
+
+  switchStage(e) {
+    const key = e.currentTarget.dataset.stage;
+    if (!key || key === 'volume' || this.data.started || this.data.gameOver) return;
+    this.applyScope({ stage: key, v: 0 });
   },
 
   loadLevel(i) {
@@ -158,6 +233,7 @@ Page({
 
   tapOption(e) {
     if (this.data.feedback || this.data.gameOver) return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     const q = this.data.current;
     const word = e.currentTarget.dataset.word;
     const right = word === q.answer;
