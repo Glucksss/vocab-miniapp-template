@@ -18,9 +18,9 @@
     <view class="progress-card">
       <view class="progress-head">
         <text class="progress-title">已解锁 {{badgeStat.earned}} / {{badgeStat.total}}</text>
-        <text class="progress-pct">{{badgeStat.total > 0 ? badgeStat.earned * 100 / badgeStat.total : 0}}%</text>
+        <text class="progress-pct">{{badgeStat.pct}}%</text>
       </view>
-      <view class="progress-track"><view class="progress-fill" style="width: {{badgeStat.total > 0 ? badgeStat.earned * 100 / badgeStat.total : 0}}%"></view></view>
+      <view class="progress-track"><view class="progress-fill" style="width: {{badgeStat.pct}}%"></view></view>
     </view>
 
     <view class="badge-grid">
