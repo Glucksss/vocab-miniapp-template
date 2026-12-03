@@ -8,10 +8,27 @@ page {
 button {
   border-radius: 999rpx;
   border: none;
+  /* 全局兜底：所有按钮（含 .wc-btn/.result-btn）文字水平+垂直居中 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
 }
 
 button::after {
   border: none;
+}
+
+/* 通用「看视频翻倍」收益按钮：结算页复用，橙色区别于主操作按钮 */
+.ad-earn-btn {
+  width: 100%;
+  margin-top: 16rpx;
+  padding: 20rpx 0;
+  font-size: 28rpx;
+  font-weight: 800;
+  color: #7A3B00;
+  background: linear-gradient(90deg, #FFE3A6, #FFB95E);
+  box-shadow: 0 4rpx 0 #D98A2B;
 }
 
 /* 通用游戏卡片 */
@@ -64,7 +81,22 @@ button::after {
 .vol-trigger-right { display: flex; align-items: center; }
 .vol-caret { width: 14rpx; height: 14rpx; border-right: 3rpx solid #7B6BD4; border-bottom: 3rpx solid #7B6BD4; transform: translateY(4rpx) rotate(45deg); transition: transform 0.2s; }
 .vol-caret-open { transform: translateY(-2rpx) rotate(225deg); }
-.vol-panel { position: absolute; left: 0; right: 0; top: 96rpx; background: #FFF; border-radius: 20rpx; border: 1rpx solid #E6E2FA; box-shadow: 0 16rpx 40rpx rgba(43,36,86,0.24); padding: 8rpx 18rpx 18rpx; z-index: 20; }
+.vol-panel { position: absolute; left: 0; right: 0; top: 96rpx; background: #FFF; border-radius: 20rpx; border: 1rpx solid #E6E2FA; box-shadow: 0 16rpx 40rpx rgba(43,36,86,0.24); padding: 12rpx 18rpx 18rpx; z-index: 20; }
+.vol-version-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; padding: 2rpx 4rpx 12rpx; border-bottom: 1rpx solid #F0EEFA; }
+.vol-version-cap { font-size: 19rpx; color: #9A96B8; }
+.vol-version-pill { padding: 8rpx 18rpx; border-radius: 999rpx; font-size: 20rpx; white-space: nowrap; }
+.vol-version-current { background: #EFECFF; border: 1rpx solid #D6CFF8; color: #5B4BD6; font-weight: 700; }
+.vol-version-plan { background: #F6F5FC; border: 1rpx solid #EDEBF8; color: #9A96B8; }
+.vol-version-tip { width: 100%; font-size: 18rpx; color: #AAA6C2; padding-left: 4rpx; }
+.vol-tabs { display: flex; align-items: center; gap: 6rpx; padding: 10rpx 0; border-bottom: 1rpx solid #F0EEFA; }
+.vol-tab { flex: 1; min-width: 0; text-align: center; padding: 10rpx 2rpx; border-radius: 999rpx; background: #F6F5FC; border: 1rpx solid #EDEBF8; font-size: 21rpx; color: #7A749E; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vol-tab-on { background: #7B6BD4; border-color: #7B6BD4; color: #FFF; font-weight: 700; }
+/* 全库快捷项（限时风暴专属）：不占 Tab 位，5 个 Tab 保持一行放得下 */
+.vol-quick { display: flex; align-items: center; gap: 12rpx; padding: 2rpx 4rpx 12rpx; border-bottom: 1rpx solid #F0EEFA; }
+.vol-quick-pill { padding: 10rpx 20rpx; border-radius: 999rpx; background: #F6F5FC; border: 1rpx solid #EDEBF8; font-size: 21rpx; color: #6B6692; white-space: nowrap; }
+.vol-quick-on { background: #7B6BD4; border-color: #7B6BD4; color: #FFF; font-weight: 700; }
+.vol-quick-hint { font-size: 18rpx; color: #AAA6C2; }
+.vol-tab-body { max-height: 240rpx; }
 .vol-group { margin-top: 12rpx; }
 .vol-group-head { display: flex; align-items: baseline; gap: 12rpx; padding: 6rpx 8rpx 10rpx; border-bottom: 1rpx solid #F0EEFA; flex-wrap: wrap; }
 .vol-group-title { font-size: 23rpx; font-weight: 800; color: #5B4BD6; }
