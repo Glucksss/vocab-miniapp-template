@@ -36,13 +36,15 @@
           <text class="q-label">击败这个 Boss：选出正确单词</text>
           <text class="speak-btn" bindtap="speakQuestion">🔊</text>
         </view>
-        <text class="q-main">{{currentQ.q}}</text>
+          <text class="q-main">{{currentQ.q}}</text>
+        <!-- 选义题音标答完后揭晓，避免提前泄漏答案发音 -->
+        <text class="q-phonetic" wx:if="{{feedback && currentQ.phonetic}}">/{{currentQ.phonetic}}/</text>
       </view>
       <view class="option-list">
         <view class="option {{feedback && item.w === currentQ.answer ? 'opt-right' : ''}} {{feedback === 'wrong' && item.w === wrongPick ? 'opt-wrong' : ''}}"
               wx:for="{{currentQ.options}}" wx:key="w" data-word="{{item.w}}" bindtap="tapOption">
           <text class="opt-badge">{{optLabels[index]}}</text>
-          <text class="opt-text">{{item.w}}</text>
+          <text class="opt-text">{{item.label}}</text>
           <text class="opt-mark" wx:if="{{feedback === 'wrong' && item.w === wrongPick}}">✕</text>
           <text class="opt-mark" wx:elif="{{feedback && item.w === currentQ.answer}}">✓</text>
         </view>
@@ -90,7 +92,7 @@
       <view class="wc-section">
         <view class="wc-section-title">📖 释义</view>
         <view class="wc-cn">{{detail.cn}}</view>
-        <view class="wc-en" wx:if="{{detail.en}}">{{detail.en}}</view>
+        <!-- 英文释义错配率高，统一不展示 -->
       </view>
       <view class="wc-section" wx:if="{{detail.collocations.length}}">
         <view class="wc-section-title">📖 高考固定搭配</view>
@@ -103,7 +105,7 @@
         </view>
       </view>
       <view class="wc-section" wx:if="{{detail.synonyms.length}}">
-        <view class="wc-section-title">🔁 同义替换</view>
+        <view class="wc-section-title">🔁 近义词参考</view>
         <view class="wc-syns">
           <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
         </view>
