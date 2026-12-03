@@ -31,7 +31,9 @@
 | 打地鼠 | `quiz.makeChoiceQuestions(raw, n, pool)` | 传原始 `[w,p,m]` 数组，不可先转对象 |
 | 反向题 | `quiz.makeReverseChoiceQuestions` | 结构为 `q=英文词`、`options=[{label:中文}]` |
 | 拼写题 | `quiz.makeSpellQuestions(raw, n)` | 只留英文字母，避免空白块 |
-| 真题语境关 | `contextReal.js` | 完整句库放分包，主包精简库用于预览降级 |
+| 真题语境关 | `contextReal.js` | 完整句库放分包，主包精简库用于预览降级；答前朗读跳过挖空词 |
+| 遗忘复习 | `pages/review/review.js` | 固定「看英文选中文」8 选项（A~H 两列白底彩色阴影）；答前只读英文题干，选完 `tapOption()` 自动读正确答案英文；不自动跳题，手动下一题或看词卡 |
+| 限时风暴 / Boss | `quiz` 固定英选中 | 不要做熟悉度自动切方向，固定英选题型 |
 | 数据与隐私 | `storage.resetLearning/resetPet/resetAll` | 恢复出厂必须输入「重置」二字确认 |
 | 错词清剿 | `storage.finishCleanRound(cleared[], missed[])` | 第一个参数是数组，不是布尔 |
 | 断签 | `storage.streakInfo()` | 字段 `current/best/freezes/toFreeze` |
