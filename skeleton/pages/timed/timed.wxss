@@ -14,6 +14,7 @@
 .intro-emoji { font-size: 90rpx; }
 .intro-title { margin-top: 16rpx; font-size: 44rpx; font-weight: 800; color: #2B2456; }
 .intro-desc { margin-top: 12rpx; font-size: 26rpx; color: #9A96B8; text-align: center; }
+.timed-vol { align-self: stretch; width: 100%; margin-top: 30rpx; }
 .best-badge { margin-top: 28rpx; background: #FFF4E0; color: #D98600; padding: 14rpx 32rpx; border-radius: 999rpx; font-size: 26rpx; font-weight: 700; }
 .start-btn { margin-top: 48rpx; width: 400rpx; font-size: 32rpx; padding: 24rpx 0; background: linear-gradient(135deg, #FF9A4D, #FF6B35); box-shadow: 0 8rpx 20rpx rgba(255,107,53,0.3); }
 .score-row { display: flex; margin-top: 32rpx; }
@@ -22,7 +23,8 @@
 .score-label { font-size: 22rpx; color: #9A96B8; }
 .score-val { margin-top: 6rpx; font-size: 34rpx; font-weight: 800; color: #FF6B35; }
 .score-val.combo { color: #FFB020; }
-.question-card { margin-top: 28rpx; background: #FFFFFF; border: 3rpx solid #FFD9B0; border-radius: 28rpx; padding: 40rpx 28rpx; display: flex; align-items: center; justify-content: center; min-height: 160rpx; box-shadow: 0 8rpx 0 #E9D6BC, 0 16rpx 28rpx rgba(107,91,168,.16); }
+.question-card { margin-top: 28rpx; background: #FFFFFF; border: 3rpx solid #FFD9B0; border-radius: 28rpx; padding: 40rpx 28rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 160rpx; box-shadow: 0 8rpx 0 #E9D6BC, 0 16rpx 28rpx rgba(107,91,168,.16); }
+.q-head { display: flex; align-items: center; justify-content: center; }
 .q-main { font-size: 38rpx; font-weight: 800; color: #2B2456; text-align: center; }
 .option-list { margin-top: 28rpx; }
 .option { position: relative; background: #FFFFFF; border: 3rpx solid #DCD3F5; border-radius: 20rpx; padding: 28rpx; margin-bottom: 16rpx; display: flex; align-items: center; justify-content: center; box-shadow: 0 8rpx 0 #C7B8EA, 0 14rpx 28rpx rgba(107,91,168,.22); }
@@ -63,3 +65,6 @@
 .wr-title { font-size: 26rpx; font-weight: 800; color: #C4183C; }
 .wr-sub { margin-top: 4rpx; font-size: 20rpx; color: #E5547A; }
 .wr-arrow { font-size: 40rpx; color: #E5547A; margin-left: 10rpx; }
+
+/* 答完后揭晓的音标（与打地鼠同款，答题阶段不提示） */
+.q-phonetic { margin-top: 10rpx; font-size: 24rpx; color: #6E8CB8; }
