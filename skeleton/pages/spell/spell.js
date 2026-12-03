@@ -109,6 +109,12 @@ Page(Object.assign({}, vp.behavior, {
     const typed = this.data.answer.map(function (a) { return a.ch; }).join('').toUpperCase();
     const target = this.data.currentQ.answer.replace(/[^a-zA-Z]/g, '').toUpperCase();
     if (typed.length !== target.length) return;
+    if (!ui.answerGate()) { // 连点节流：拼满但过快，退回最后一位字母，不结算
+      const last = this.data.answer[this.data.answer.length - 1];
+      const letters = this.data.letters.map(function (l) { return l.id === last.id ? Object.assign({}, l, { used: false }) : l; });
+      this.setData({ letters: letters, answer: this.data.answer.slice(0, -1) });
+      return;
+    }
     if (typed === target) {
       this.setData({ feedback: 'right', score: this.data.score + 15, correct: this.data.correct + 1 });
       storage.addStat(1, 0);
