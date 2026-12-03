@@ -56,22 +56,33 @@
         <view class="vol-trigger-icon">🎯</view>
         <view class="vol-trigger-text">
           <text class="vol-trigger-cap">点击换册次 / 单元范围</text>
-          <text class="vol-trigger-name">{{volumes[activeVol-1].name}} · {{activeUnit === 0 ? '整册混合' : 'Unit ' + activeUnit}}</text>
+          <text class="vol-trigger-name">{{activeVolName}} · {{activeUnit === 0 ? '整册混合' : 'Unit ' + activeUnit}}</text>
         </view>
       </view>
       <view class="vol-trigger-right"><view class="vol-caret {{volOpen ? 'vol-caret-open' : ''}}"></view></view>
     </view>
     <view class="vol-panel" wx:if="{{volOpen}}">
-      <view class="vol-group" wx:for="{{volGroups}}" wx:key="title" wx:for-item="g">
-        <view class="vol-group-head"><text class="vol-group-title">{{g.title}}</text><text class="vol-group-hint">{{g.hint}}</text></view>
-        <view class="vol-group-items">
-          <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
-            <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+      <view class="vol-version-row">
+        <text class="vol-version-cap">教材版本</text>
+        <view class="vol-version-pill vol-version-current">译林版 · 当前</view>
+        <view class="vol-version-pill vol-version-plan">其他版本 · 规划中</view>
+        <text class="vol-version-tip">规划示例：人教版、沪教版等</text>
+      </view>
+      <view class="vol-tabs">
+        <view class="vol-tab {{activeVolTab === g.key ? 'vol-tab-on' : ''}}" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" data-tab="{{g.key}}" bindtap="switchVolTab">{{g.tabName}}</view>
+      </view>
+      <scroll-view class="vol-tab-body" scroll-y>
+        <view class="vol-group" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" wx:if="{{activeVolTab === g.key}}">
+          <view class="vol-group-head"><text class="vol-group-hint">{{g.hint}}</text></view>
+          <view class="vol-group-items">
+            <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
+              <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+            </view>
           </view>
         </view>
-      </view>
+      </scroll-view>
       <view class="vol-group">
-        <view class="vol-group-head"><text class="vol-group-title">② 出题范围</text><text class="vol-group-hint">选单元只出该单元，整册混合全册随机</text></view>
+        <view class="vol-group-head"><text class="vol-group-title">出题范围</text><text class="vol-group-hint">选单元只出该单元，整册混合全册随机</text></view>
         <view class="vol-group-items">
           <view class="vol-opt {{activeUnit === item.u ? 'vol-opt-on' : ''}}" wx:for="{{unitOptions}}" wx:key="u" data-u="{{item.u}}" bindtap="switchUnit">
             <text class="vol-opt-name">{{item.name}}</text><text class="vol-opt-check" wx:if="{{activeUnit === item.u}}">✓</text>
@@ -88,7 +99,8 @@
       <text class="speak-btn" data-mode="meaning" bindtap="speakQuestion">🔊</text>
     </view>
     <text class="q-main">{{questions[qIndex].q}}</text>
-    <text class="q-phonetic" wx:if="{{questions[qIndex].phonetic}}">/{{questions[qIndex].phonetic}}/</text>
+    <!-- 音标是发音提示：答题阶段隐藏，答完后在原位置揭晓（feedback 有值=已答） -->
+    <text class="q-phonetic" wx:if="{{feedback && questions[qIndex].phonetic}}">/{{questions[qIndex].phonetic}}/</text>
   </view>
 
   <!-- 地鼠九宫格：洞口 + 地鼠举单词牌 -->
@@ -151,7 +163,7 @@
       <view class="wc-section">
         <view class="wc-section-title">📖 释义</view>
         <view class="wc-cn">{{detail.cn}}</view>
-        <view class="wc-en" wx:if="{{detail.en}}">{{detail.en}}</view>
+        <!-- 英文释义错配率高，统一不展示 -->
       </view>
       <view class="wc-section" wx:if="{{detail.collocations.length}}">
         <view class="wc-section-title">📖 高考固定搭配</view>
@@ -164,7 +176,7 @@
         </view>
       </view>
       <view class="wc-section" wx:if="{{detail.synonyms.length}}">
-        <view class="wc-section-title">🔁 同义替换</view>
+        <view class="wc-section-title">🔁 近义词参考</view>
         <view class="wc-syns">
           <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
         </view>
