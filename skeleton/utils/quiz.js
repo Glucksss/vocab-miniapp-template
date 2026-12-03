@@ -1,5 +1,6 @@
 // 出题逻辑：从词库生成选义题、拼写题
 const levels = require('../data/levels.js');
+const volPicker = require('./volPicker.js');
 
 function shuffle(arr) {
   const a = arr.slice();
@@ -319,12 +320,25 @@ function familiarFromStorage(storage) {
   return set;
 }
 
-// 全局随机词（限时风暴用）：先按单词去重，避免同一局出现重复题
-function randomPool(size) {
+// 全局随机词（限时风暴用）：先按单词去重，避免同一局出现重复题。
+// opts.v = 指定册次（不传=全库），opts.u = 指定单元（0/undefined=整册）。
+// opts.group = 分组全库（primary/junior/h1/h2/sprint），用 volPicker 的分组口径，
+//             避免各页写死 v 范围；与 v 同时传时以 group 为准（页面不会同时传）。
+// 不传 opts 时行为与旧版完全一致，其他调用方不受影响。
+function randomPool(size, opts) {
+  const o = opts || {};
+  const g = o.group || '';
+  const v = Number(o.v) || 0;
+  const u = (o.u === undefined || o.u === null || o.u === '') ? -1 : Number(o.u);
   const seen = {};
   const all = [];
   for (let i = 0; i < levels.length; i++) {
-    const ws = levels[i].w;
+    const lv = levels[i];
+    if (g && volPicker.groupKeyOf(lv.v) !== g) continue;
+    if (!g && v && lv.v !== v) continue;
+    // u=0 表示整册，不做单元过滤；u>0 只取该单元
+    if (!g && v && u > 0 && lv.u !== u) continue;
+    const ws = lv.w || [];
     for (let j = 0; j < ws.length; j++) {
       const w = ws[j][0];
       if (w && !seen[w]) { seen[w] = true; all.push(ws[j]); }
