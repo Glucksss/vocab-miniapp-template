@@ -130,7 +130,7 @@
       <view class="list-text">
         <text class="list-title">错词本</text>
         <text class="list-desc">{{wrongCount}} 个词待攻克</text>
-        <text class="list-gain">清剿三遍划掉错词</text>
+        <text class="list-gain">清剿得 ⚡能量 + 装扮碎片</text>
       </view>
       <text class="list-arrow">›</text>
     </view>
@@ -146,21 +146,20 @@
 
   <!-- 加成计入范围说明：点标题旁 ? 打开，纯说明不改数据 -->
   <view class="rule-mask" wx:if="{{bonusRuleOpen}}" bindtap="closeBonusRule">
-    <view class="rule-dlg" catchtap="">
+    <view class="rule-dlg" catchtap="noop">
       <text class="rule-title">今日能量加成 · 计入范围</text>
       <view class="rule-sec">
         <text class="rule-sec-title">✅ 计入额度：答对 +2</text>
         <text class="rule-line">打地鼠 · 限时风暴 · Boss 战 · 地图答题</text>
         <text class="rule-line">单词拼图 · 遗忘曲线复习 · 英文释义关</text>
         <text class="rule-line">真题语境关 · 错词清剿</text>
-        <text class="rule-line">错词清剿</text>
       </view>
       <view class="rule-sec rule-sec-no">
         <text class="rule-sec-title">不占额度：各自单独结算</text>
         <text class="rule-line">宝箱开箱奖励 · A/B/C 看视频翻倍</text>
         <text class="rule-line">看广告补签 · 喂食 · 抽卡（消耗）</text>
       </view>
-      <text class="rule-foot">额度用完照常 +1，不锁学习 · 成长值始终 +3</text>
+      <text class="rule-foot">额度用完照常 +1，不锁学习 · 同一词每天只有首对拿加成，多学新词更划算</text>
       <view class="rule-btn" bindtap="closeBonusRule">知道了</view>
     </view>
   </view>
