@@ -150,12 +150,22 @@ Page({
   speakQuestion() {
     try {
       const q = this.data.current;
-      if (q) tts.speakEnglish(q.before + ' ' + q.display + ' ' + q.after);
+      if (!q) return;
+      if (this.data.feedback) {
+        // 已作答：答案已揭晓，读完整句（含正确答案），强化记忆不泄题
+        tts.speakEnglish(q.before + ' ' + q.display + ' ' + q.after);
+      } else {
+        // 答题阶段：跳过挖空处的答案词，只读句子其余部分，逗号制造停顿暗示空位
+        const before = String(q.before || '').trim();
+        const after = String(q.after || '').trim();
+        tts.speakEnglish(before + ', ' + after);
+      }
     } catch (e) {}
   },
 
   tapOption(e) {
     if (this.data.feedback || this.data.gameOver) return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     const q = this.data.current;
     const key = e.currentTarget.dataset.word;
     const right = key === q.answer;
