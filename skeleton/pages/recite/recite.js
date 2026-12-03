@@ -42,6 +42,7 @@ Page(Object.assign({}, vp.behavior, {
     try {
       wx.setStorageSync('practice_vol', v);
       wx.setStorageSync('practice_unit', u);
+      wx.setStorageSync('home_vol', v);
     } catch (e) {}
 
     const list = [];
