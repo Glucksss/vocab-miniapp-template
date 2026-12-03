@@ -23,6 +23,7 @@
       <view class="rule-row"><text class="rule-dot d2">2</text><text>看义选词 · 反向回忆</text></view>
       <view class="rule-row"><text class="rule-dot d3">3</text><text>拼写过关 · 彻底划掉</text></view>
       <view class="rule-foot">三遍全过，才从错词本永久移除</view>
+      <view class="rule-reward">清掉 1 词 +1 能量 · 每 5 词 +1 碎片 · 全清再 +3 能量</view>
     </view>
     <view class="intro-stats">
       <view><text class="is-num">{{remain}}</text><text class="is-label">待清剿</text></view>
@@ -53,7 +54,7 @@
     <!-- 选择题（第1、2遍） -->
     <block wx:if="{{currentQ.type === 'choice'}}">
       <view class="option-list">
-        <view class="option {{feedback && item.label === currentQ.answer ? 'opt-right' : ''}} {{feedback === 'wrong' && item.label === wrongPick ? 'opt-wrong' : ''}}"
+        <view class="option {{feedback && item.label === currentQ.correctLabel ? 'opt-right' : ''}} {{feedback === 'wrong' && item.label === wrongPick ? 'opt-wrong' : ''}}"
               wx:for="{{currentQ.options}}" wx:key="label" data-label="{{item.label}}" bindtap="tapOption">
           <text class="opt-text">{{item.label}}</text>
           <text class="opt-mark" wx:if="{{feedback === 'wrong' && item.label === wrongPick}}">✕</text>
@@ -97,11 +98,21 @@
       <view class="dist-row"><text class="chip chip-amber">●○○ 还需巩固</text><text class="dist-num amber">{{pass1Count}} 词</text></view>
       <view class="dist-row"><text class="chip chip-red">○○○ 没拿下</text><text class="dist-num red">{{missCount}} 词</text></view>
 
+      <view class="reward-card">
+        <view class="reward-title">🎁 清剿奖励</view>
+        <view class="reward-row" wx:if="{{clearReward && clearReward.energy > 0}}"><text class="reward-chip energy">能量 +{{clearReward.energy}}</text></view>
+        <view class="reward-row" wx:if="{{clearReward && clearReward.shards > 0}}"><text class="reward-chip shard">装扮碎片 +{{clearReward.shards}}</text></view>
+        <view class="reward-note" wx:if="{{clearReward && clearReward.perfect}}">本轮全清，额外 +3 能量已到账</view>
+        <view class="reward-note" wx:elif="{{!clearReward || !clearReward.energy}}">三遍全过才能领奖，继续加油</view>
+        <view class="reward-note">本局答题能量 +{{sessionGain}}（看视频可翻倍）</view>
+      </view>
+
       <view class="result-stats">
         <view><text class="rs-num">×{{maxCombo}}</text><text class="rs-label">最高连击</text></view>
         <view><text class="rs-num">{{remain}}</text><text class="rs-label">剩余错词</text></view>
       </view>
       <view class="stubborn-tip" wx:if="{{stubbornCount > 0}}">{{stubbornCount}} 个顽固词（连续两局没清掉）已置顶，下次优先出现</view>
+      <button class="ad-earn-btn" wx:if="{{!energyDoubled && sessionGain > 0}}" bindtap="doubleEnergyByAd">📺 看视频 · 本局能量翻倍</button>
       <button class="btn-primary result-btn" bindtap="retry">继续清剿</button>
       <button class="result-btn ghost" bindtap="backHome">返回错词本</button>
     </view>
@@ -119,7 +130,7 @@
       <view class="wc-section">
         <view class="wc-section-title">📖 释义</view>
         <view class="wc-cn">{{detail.cn}}</view>
-        <view class="wc-en" wx:if="{{detail.en}}">{{detail.en}}</view>
+        <!-- 英文释义错配率高，统一不展示 -->
       </view>
       <view class="wc-section" wx:if="{{detail.collocations.length}}">
         <view class="wc-section-title">📖 高考固定搭配</view>
@@ -132,7 +143,7 @@
         </view>
       </view>
       <view class="wc-section" wx:if="{{detail.synonyms.length}}">
-        <view class="wc-section-title">🔁 同义替换</view>
+        <view class="wc-section-title">🔁 近义词参考</view>
         <view class="wc-syns">
           <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
         </view>
