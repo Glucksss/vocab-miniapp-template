@@ -44,13 +44,37 @@
 
 .question-card { margin-top: 28rpx; background: #FFF; border-radius: 24rpx; padding: 30rpx; box-shadow: 0 6rpx 0 #C6EBDD, 0 10rpx 24rpx rgba(47,168,132,.08); }
 .q-label { font-size: 22rpx; color: #9A96B8; }
-.q-main { margin-top: 16rpx; display: block; font-size: 34rpx; font-weight: 700; color: #2B2456; line-height: 1.5; }
-.option-list { margin-top: 24rpx; display: flex; flex-direction: column; }
-.option { background: #FFF; border: 3rpx solid #EDEAF8; border-radius: 20rpx; padding: 22rpx 26rpx; margin-bottom: 14rpx; }
-.opt-text { font-size: 28rpx; font-weight: 600; color: #3B3666; }
-.opt-right { background: #E8F8F2; border-color: #2FA884; }
-.opt-wrong { background: #FFF0F3; border-color: #E5547A; }
+.q-main { margin-top: 16rpx; display: block; text-align: center; font-size: 46rpx; font-weight: 800; color: #2B2456; line-height: 1.3; word-break: break-word; }
+.q-phonetic { display: block; margin-top: 8rpx; text-align: center; font-size: 24rpx; color: #8A86A8; }
+.option-list { margin-top: 24rpx; display: flex; flex-wrap: wrap; gap: 16rpx; }
+.option { position: relative; box-sizing: border-box; width: calc((100% - 16rpx) / 2); min-height: 112rpx; border: 3rpx solid #EDEAF8; border-radius: 20rpx; padding: 18rpx 16rpx; display: flex; align-items: center; box-shadow: 0 8rpx 0 #E4DCF7; }
+.option:active { transform: translateY(4rpx); box-shadow: 0 4rpx 0 #E4DCF7; }
+/* 选项卡片统一白底，保留彩色字母徽标与彩色阴影做区分 */
+.color-0 { background: #FFF; border-color: #FFD8A8; box-shadow: 0 8rpx 0 #F2C183; }
+.color-1 { background: #FFF; border-color: #BFDFFF; box-shadow: 0 8rpx 0 #96C7F2; }
+.color-2 { background: #FFF; border-color: #D6C7FF; box-shadow: 0 8rpx 0 #B9A3F0; }
+.color-3 { background: #FFF; border-color: #FFC7DD; box-shadow: 0 8rpx 0 #F3A8C6; }
+.color-4 { background: #FFF; border-color: #AEE5D0; box-shadow: 0 8rpx 0 #7CCDB0; }
+.color-5 { background: #FFF; border-color: #F5E2A0; box-shadow: 0 8rpx 0 #E6CC72; }
+.color-6 { background: #FFF; border-color: #AEDDE2; box-shadow: 0 8rpx 0 #7FC7CF; }
+.color-7 { background: #FFF; border-color: #DFCFB8; box-shadow: 0 8rpx 0 #C4AC88; }
+.opt-letter { width: 46rpx; height: 46rpx; border-radius: 14rpx; margin-right: 12rpx; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 24rpx; font-weight: 800; }
+.color-0 .opt-letter { background: #F0A04B; } .color-1 .opt-letter { background: #5B9BD5; }
+.color-2 .opt-letter { background: #8E72D8; } .color-3 .opt-letter { background: #E57A9F; }
+.color-4 .opt-letter { background: #2FA884; } .color-5 .opt-letter { background: #D4A72C; }
+.color-6 .opt-letter { background: #4FA6B0; } .color-7 .opt-letter { background: #9C7B56; }
+.opt-text { flex: 1; min-width: 0; text-align: center; font-size: 26rpx; font-weight: 700; color: #3B3666; line-height: 1.35; word-break: break-all; }
+.opt-mark { position: absolute; right: 10rpx; top: -12rpx; width: 38rpx; height: 38rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 24rpx; font-weight: 800; }
+.opt-right, .option.opt-right { background: #E8F8F2 !important; border-color: #2FA884 !important; box-shadow: 0 8rpx 0 #7FD9B4 !important; }
+.opt-wrong, .option.opt-wrong { background: #FFE9EE !important; border-color: #E5547A !important; box-shadow: 0 8rpx 0 #C94068 !important; }
+.opt-right .opt-mark { background: #2FA884; } .opt-wrong .opt-mark { background: #E5547A; }
 .review-tip { margin-top: 20rpx; text-align: center; font-size: 22rpx; color: #9A96B8; }
+/* 答完后的手动操作区：看词卡 / 下一题 */
+.answer-actions { display: flex; gap: 16rpx; margin-top: 22rpx; }
+.aa-btn { flex: 1; height: 88rpx; border-radius: 999rpx; display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 800; letter-spacing: 1rpx; }
+.aa-btn.card { background: #FFF; color: #2FA884; border: 2rpx solid #AEE5D0; box-shadow: 0 6rpx 0 #BFE8D8; }
+.aa-btn.next { background: linear-gradient(135deg, #5BC8A0, #2FA884); color: #FFF; box-shadow: 0 6rpx 0 #24866A; }
+.aa-btn:active { transform: translateY(3rpx); box-shadow: none; }
 
 .overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(43,36,86,0.55); display: flex; align-items: center; justify-content: center; z-index: 99; }
 .result-card { width: 620rpx; background: #FFF; border-radius: 32rpx; padding: 44rpx 34rpx; display: flex; flex-direction: column; align-items: center; }
@@ -68,3 +92,26 @@
 .rv-n1 { left: 22%; } .rv-n2 { left: 50%; bottom: 20rpx; } .rv-n3 { right: 22%; bottom: 46rpx; }
 .rv-day { position: absolute; left: 20%; bottom: 62rpx; font-size: 18rpx; color: rgba(47,168,132,.6); }
 .rv-day2 { left: auto; right: 20%; bottom: 74rpx; }
+
+/* 星际词卡弹层（与真题语境关同款） */
+.wc-mask { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 999; background: rgba(3,8,26,.82); display: flex; align-items: center; justify-content: center; padding: 30rpx; box-sizing: border-box; }
+.wc-card { position: relative; width: 100%; max-height: 88vh; overflow-y: auto; box-sizing: border-box; padding: 46rpx 32rpx 32rpx; border-radius: 42rpx; border: 5rpx solid #F0932B; background: linear-gradient(180deg, #162653 0%, #0C1638 100%); box-shadow: 0 20rpx 60rpx rgba(0,0,0,.6); }
+.wc-close { position: absolute; right: 24rpx; top: 20rpx; width: 52rpx; height: 52rpx; border-radius: 50%; background: rgba(255,255,255,.12); color: #DCE6FF; font-size: 28rpx; display: flex; align-items: center; justify-content: center; z-index: 2; }
+.wc-title { text-align: center; font-size: 28rpx; font-weight: 800; color: #F5CE6A; letter-spacing: 4rpx; }
+.wc-word { margin-top: 18rpx; text-align: center; font-size: 64rpx; font-weight: 900; color: #F5A73A; line-height: 1.1; }
+.wc-phonetic { margin-top: 12rpx; text-align: center; font-size: 28rpx; color: #CFE0FF; }
+.wc-section { margin-top: 26rpx; background: rgba(255,255,255,.07); border: 2rpx solid rgba(255,255,255,.16); border-radius: 24rpx; padding: 22rpx 24rpx; }
+.wc-section-title { font-size: 26rpx; font-weight: 800; color: #F5CE6A; margin-bottom: 14rpx; }
+.wc-cn { font-size: 27rpx; line-height: 1.6; color: #FFF3D0; font-weight: 700; }
+.wc-coll { display: flex; align-items: flex-start; margin-bottom: 14rpx; }
+.wc-coll-i { font-size: 23rpx; font-weight: 800; color: #FFD98A; margin-right: 14rpx; }
+.wc-coll-body { flex: 1; }
+.wc-coll-en { font-size: 25rpx; color: #FFF6E6; font-weight: 700; }
+.wc-coll-cn { margin-top: 4rpx; font-size: 22rpx; color: #B8C4E8; }
+.wc-syns { display: flex; flex-wrap: wrap; }
+.wc-syn { font-size: 23rpx; color: #D9B8FF; background: rgba(176,107,224,.2); border: 2rpx solid rgba(176,107,224,.45); border-radius: 999rpx; padding: 8rpx 20rpx; margin: 6rpx; }
+.wc-source { margin-top: 18rpx; text-align: center; font-size: 18rpx; color: #8090BF; }
+.wc-actions { display: flex; margin-top: 26rpx; }
+.wc-btn { flex: 1; margin: 0 8rpx; padding: 18rpx 10rpx; border: none; border-radius: 999rpx; font-size: 26rpx; font-weight: 800; color: #fff; background: linear-gradient(180deg, #FFB347, #F08A22); }
+.wc-btn.ghost { color: #F5CE6A; background: rgba(255,255,255,.1); }
+.wc-btn::after { border: none; }
