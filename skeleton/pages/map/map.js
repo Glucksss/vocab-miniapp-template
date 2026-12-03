@@ -42,6 +42,26 @@ const CARD_Y = [0.075, 0.265, 0.455, 0.645, 0.835]; // 5 张卡片纵向位置
 // 纵向完全不重叠，所以卡片按索引左右交错即可，正是参考图的排法。
 function cardSide(pos) { return pos % 2 === 0 ? 'card-right' : 'card-left'; }
 
+// 第 5 关 / 终极箱按学段分流：
+// 高中沿用高考真题语境关；小学、初中用本册词出的英文释义关，避免做高中真题。
+function battleOf(v) {
+  const vv = Number(v) || 1;
+  if (vp.isPrimary(vv) || vp.isJunior(vv)) {
+    return {
+      url: '/pages/context/context?v=' + vv,
+      label: '去本册挑战',
+      desc: '本册语境 · 综合挑战',
+      tip: '本册语境关 15 题全对即可解锁',
+    };
+  }
+  return {
+    url: '/pages/contextReal/contextReal',
+    label: '去真题语境关挑战',
+    desc: '真题语境 · 综合挑战',
+    tip: '真题语境关 15 题全对即可解锁',
+  };
+}
+
 Page(Object.assign({}, vp.behavior, {
   data: Object.assign({}, vp.data(), {
     chestBalls: [],
@@ -89,6 +109,8 @@ Page(Object.assign({}, vp.behavior, {
 
   loadData() {
     const volV = this.volV || 1;
+    const battle = battleOf(volV);
+    this.battle = battle;
     // 译林册用真实 u；v8/v9 平铺词库按关卡数据顺序切 4 个虚拟段。
     // all/globalIdx 改为本册视图，i 即本册内索引，unitOf(i) 统一取（虚拟）段号。
     const rows = vp.levelsWithUnit(volV, true);
@@ -205,6 +227,7 @@ Page(Object.assign({}, vp.behavior, {
       done: false,
       unit: 0,
       boss: true,
+      desc: battle.desc,
       top: Math.round(CARD_Y[4] * MAP_H * SCALE),
       side: cardSide(4),
     });
@@ -231,7 +254,7 @@ Page(Object.assign({}, vp.behavior, {
   openUnit(e) {
     const unit = Number(e.currentTarget.dataset.unit);
     if (unit === 0) {
-      wx.navigateTo({ url: '/pages/contextReal/contextReal' });
+      wx.navigateTo({ url: (this.battle || battleOf(this.volV)).url });
       return;
     }
     wx.navigateTo({ url: '/pages/chapter/chapter?v=' + (this.volV || 1) + '&u=' + unit });
@@ -269,6 +292,7 @@ Page(Object.assign({}, vp.behavior, {
   // 3) 已开箱 → 回看已得奖励，不重复发
   openUltimate() {
     const ball = this.data.ultimateBall || {};
+    const battle = this.battle || battleOf(this.volV);
     let dlg;
     if (ball.claimed) {
       dlg = {
@@ -297,10 +321,11 @@ Page(Object.assign({}, vp.behavior, {
         title: '闯关未成功',
         rows: [
           { icon: '🔒', text: '神秘礼物：BOSS 关满星后揭晓' },
-          { icon: '💡', text: '提示：真题语境关 15 题全对即可解锁' },
+          { icon: '💡', text: '提示：' + battle.tip },
         ],
       };
     }
+    dlg.battleLabel = battle.label;
     this.setData({ showUltimate: true, ultimateDlg: dlg });
   },
 
@@ -366,7 +391,7 @@ Page(Object.assign({}, vp.behavior, {
 
   ultimateGoBattle() {
     this.setData({ showUltimate: false });
-    wx.navigateTo({ url: '/pages/contextReal/contextReal' });
+    wx.navigateTo({ url: (this.battle || battleOf(this.volV)).url });
   },
   ultimateGoCards() {
     this.setData({ showUltimate: false });
@@ -387,6 +412,9 @@ Page(Object.assign({}, vp.behavior, {
     this.setData({ showChest: false });
     wx.navigateTo({ url: '/pages/cards/cards' });
   },
+
+  // 弹窗内容区拦截冒泡：点弹窗内部不触发遮罩的关闭
+  noop() {},
 
   backHome() { wx.navigateBack(); },
 }));
