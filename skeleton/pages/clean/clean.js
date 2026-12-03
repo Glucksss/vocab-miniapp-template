@@ -30,6 +30,7 @@ Page({
     stubbornCount: 0,
     sessionGain: 0,
     energyDoubled: false,
+    clearReward: null,
     // 词卡弹层
     detailOpen: false,
     detail: null,
@@ -103,6 +104,9 @@ Page({
       q.stageLabel = '第 3 遍 · 拼写';
     }
     q.stage = stage;
+    // 第1遍选项显示中文短释义，第2遍显示英文原词；判题统一用 correctLabel，
+    // 不能再拿中文 label 去比英文 answer（旧逻辑会让第1遍永远判错）。
+    q.correctLabel = stage === 0 ? quiz.shortMeaning(q.meaning || q.q) : q.answer;
     q.passDots = [stage > 0, stage > 1, stage > 2];
     this.setData({
       currentQ: q, qIndex: i, feedback: '', wrongPick: '',
@@ -112,8 +116,9 @@ Page({
 
   tapOption(e) {
     if (this.data.feedback || !this.data.currentQ || this.data.currentQ.type !== 'choice') return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     const picked = e.currentTarget.dataset.label;
-    if (picked === this.data.currentQ.answer) this.onRight();
+    if (picked === this.data.currentQ.correctLabel) this.onRight();
     else { this.setData({ wrongPick: picked }); this.onWrong(); }
   },
 
@@ -139,6 +144,14 @@ Page({
   checkSpell() {
     const typed = this.data.ansLetters.map(function (a) { return a.ch; }).join('').toUpperCase();
     const target = this.data.currentQ.answer.replace(/[^a-zA-Z]/g, '').toUpperCase();
+    if (!ui.answerGate()) { // 连点节流：拼满但过快，退回最后一位字母，不结算
+      const last = this.data.ansLetters[this.data.ansLetters.length - 1];
+      if (last) {
+        const next = this.data.letters.map(function (l) { return l.id === last.id ? Object.assign({}, l, { used: false }) : l; });
+        this.setData({ letters: next, ansLetters: this.data.ansLetters.slice(0, -1) });
+      }
+      return;
+    }
     if (typed === target) this.onRight();
     else this.onWrong();
   },
@@ -185,7 +198,9 @@ Page({
 
   endGame() {
     this.clearAdvance();
-    storage.finishCleanRound(this.clearedWords, this.missedWords);
+    // 先锁定本局答题能量，再发清剿结算奖励；这样广告翻倍只翻答题产出，不翻结算奖励。
+    const baseGain = storage.sessionGain();
+    const clearReward = storage.finishCleanRound(this.clearedWords, this.missedWords);
     const stubborn = storage.getStubbornWords();
     // 三行分布：本局彻底清掉 / 有进度未清 / 没拿下
     const cleared = this.clearedWords.length;
@@ -199,8 +214,9 @@ Page({
       clearedCount: cleared, pass1Count: partial, missCount: miss,
       stubbornCount: stubborn.length,       remain: storage.wrongCount(),
       earnedBadges: storage.checkBadges(),
-      sessionGain: storage.sessionGain(),
+      sessionGain: baseGain,
       energyDoubled: false,
+      clearReward: clearReward,
     });
     try { storage.flush(); } catch (e) {}
   },
@@ -223,12 +239,12 @@ Page({
   retry() { this.start(); },
   backHome() { wx.navigateBack(); },
 
-  // 只读题干，不读答案（选择题读中文题干或英文单词）
+  // 只读题干，不读答案：第1遍看英识义读英文，第2/3遍看中文读中文。
   speakQuestion() {
     try {
       const q = this.data.currentQ;
       if (!q) return;
-      if (q.stage === 1) tts.speakWord({ w: q.answer, p: q.phonetic, m: '' });
+      if (q.stage === 0) tts.speakWord({ w: q.answer, p: q.phonetic, m: '' });
       else tts.speakMeaning(q.meaning || q.q);
     } catch (e) {}
   },
