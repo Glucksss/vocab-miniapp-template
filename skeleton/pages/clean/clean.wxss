@@ -18,6 +18,7 @@
 .rule-dot { width: 44rpx; height: 44rpx; border-radius: 50%; color: #FFF; font-size: 24rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-right: 18rpx; flex-shrink: 0; }
 .rule-dot.d1 { background: #F0A0B8; } .rule-dot.d2 { background: #E57296; } .rule-dot.d3 { background: #D4537E; }
 .rule-foot { margin-top: 22rpx; padding-top: 18rpx; border-top: 1rpx solid #F2E6EC; font-size: 22rpx; color: #D4537E; text-align: center; }
+.rule-reward { margin-top: 10rpx; font-size: 19rpx; color: #B07A8C; text-align: center; line-height: 1.5; }
 .intro-stats { display: flex; gap: 16rpx; margin-top: 26rpx; }
 .intro-stats > view { flex: 1; background: #FFF; border-radius: 22rpx; padding: 22rpx; display: flex; flex-direction: column; align-items: center; box-shadow: 0 6rpx 0 #F3C7D6; }
 .is-num { font-size: 44rpx; font-weight: 800; color: #D4537E; }
@@ -76,6 +77,13 @@
 .rs-num { font-size: 36rpx; font-weight: 800; color: #2B2456; }
 .rs-label { font-size: 20rpx; color: #9A96B8; margin-top: 2rpx; }
 .stubborn-tip { margin-top: 18rpx; background: #F4F2FF; border-radius: 16rpx; padding: 14rpx 18rpx; font-size: 20rpx; color: #534AB7; line-height: 1.5; }
+.reward-card { width: 100%; margin-top: 18rpx; background: #FFF9F1; border: 2rpx solid #F5D9B8; border-radius: 20rpx; padding: 18rpx 22rpx; display: flex; flex-direction: column; align-items: center; box-sizing: border-box; }
+.reward-title { font-size: 24rpx; font-weight: 800; color: #A85C1A; }
+.reward-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx; margin-top: 12rpx; }
+.reward-chip { padding: 8rpx 20rpx; border-radius: 999rpx; font-size: 22rpx; font-weight: 800; }
+.reward-chip.energy { background: #FFE7C2; color: #A85C1A; }
+.reward-chip.shard { background: #E9E2FF; color: #5B4BD6; }
+.reward-note { margin-top: 10rpx; font-size: 19rpx; color: #B07A8C; text-align: center; line-height: 1.5; }
 .result-btn { width: 100%; margin-top: 24rpx; font-size: 28rpx; padding: 20rpx 0; }
 .result-btn.ghost { margin-top: 12rpx; background: #F4F2FF; color: #5B4BD6; font-weight: 600; }
 /* 星际词卡弹层 */
