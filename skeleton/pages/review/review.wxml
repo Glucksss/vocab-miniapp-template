@@ -51,18 +51,26 @@
     </view>
     <view class="question-card">
       <view class="q-head">
-        <text class="q-label">选出这个释义对应的单词</text>
+        <text class="q-label">选出这个单词的正确释义 · 8 选 1</text>
         <text class="speak-btn" bindtap="speakQuestion">🔊</text>
       </view>
       <text class="q-main">{{current.q}}</text>
+      <text class="q-phonetic" wx:if="{{current.phonetic}}">/{{current.phonetic}}/</text>
     </view>
     <view class="option-list">
-      <view class="option {{feedback === 'right' && item.word === current.answer ? 'opt-right' : ''}} {{feedback === 'wrong' && item.word === current.answer ? 'opt-wrong' : ''}}"
-            wx:for="{{options}}" wx:key="key" data-word="{{item.word}}" bindtap="tapOption">
-        <text class="opt-text">{{item.word}}</text>
+      <view class="option color-{{item.color}} {{feedback && item.label === current.correctLabel ? 'opt-right' : ''}} {{feedback === 'wrong' && item.label === wrongLabel ? 'opt-wrong' : ''}}"
+            wx:for="{{options}}" wx:key="key" data-label="{{item.label}}" bindtap="tapOption">
+        <text class="opt-letter">{{item.letter}}</text>
+        <text class="opt-text">{{item.label}}</text>
+        <text class="opt-mark" wx:if="{{feedback === 'wrong' && item.label === wrongLabel}}">✕</text>
+        <text class="opt-mark" wx:elif="{{feedback && item.label === current.correctLabel}}">✓</text>
       </view>
     </view>
     <view class="review-tip">答对推进记忆阶段 · 答错明天再来</view>
+    <view class="answer-actions" wx:if="{{feedback}}">
+      <view class="aa-btn card" bindtap="openWordCard">📖 看词卡</view>
+      <view class="aa-btn next" bindtap="nextQuestion">下一题 →</view>
+    </view>
   </block>
 
   <!-- 结算 -->
@@ -74,7 +82,43 @@
         <view><text class="rs-num">{{right}}</text><text class="rs-label">答对</text></view>
         <view><text class="rs-num">{{wrong}}</text><text class="rs-label">答错</text></view>
       </view>
+      <button class="ad-earn-btn" wx:if="{{!energyDoubled && sessionGain > 0}}" bindtap="doubleEnergyByAd">📺 看视频 · 本局能量翻倍</button>
       <button class="btn-primary result-btn" bindtap="backHome">返回</button>
+    </view>
+  </view>
+
+  <!-- 词卡弹层：星际词卡，与真题语境关同款 -->
+  <view class="wc-mask" wx:if="{{detailOpen}}" bindtap="closeWordCard">
+    <view class="wc-card" catchtap="noop">
+      <view class="wc-close" bindtap="closeWordCard">✕</view>
+      <view class="wc-title">星际单词探险</view>
+      <view class="wc-word">{{detail.w}}</view>
+      <view class="wc-phonetic" wx:if="{{detail.p}}">/{{detail.p}}/</view>
+      <view class="wc-section">
+        <view class="wc-section-title">📖 释义</view>
+        <view class="wc-cn">{{detail.cn}}</view>
+      </view>
+      <view class="wc-section" wx:if="{{detail.collocations.length}}">
+        <view class="wc-section-title">📖 固定搭配</view>
+        <view class="wc-coll" wx:for="{{detail.collocations}}" wx:key="en">
+          <text class="wc-coll-i">{{index + 1}}.</text>
+          <view class="wc-coll-body">
+            <view class="wc-coll-en">{{item.en}}</view>
+            <view class="wc-coll-cn">{{item.cn}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="wc-section" wx:if="{{detail.synonyms.length}}">
+        <view class="wc-section-title">🔁 近义词参考</view>
+        <view class="wc-syns">
+          <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
+        </view>
+      </view>
+      <view class="wc-source">{{detail.source}}</view>
+      <view class="wc-actions">
+        <button class="wc-btn ghost" bindtap="addDetailToWrong">{{detailSaved ? '已加入错词本' : '加入错词本'}}</button>
+        <button class="wc-btn" bindtap="closeWordCardAndAdvance">下一题</button>
+      </view>
     </view>
   </view>
 
