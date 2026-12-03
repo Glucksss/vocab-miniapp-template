@@ -8,7 +8,7 @@
     <view class="ctx-dot dot-b"></view>
     <text class="hero-emoji">🔍</text>
     <view class="hero-text">
-      <text class="hero-title">语境辨析关</text>
+      <text class="hero-title">英文释义关</text>
       <text class="hero-desc">读英文释义，选出正确单词</text>
     </view>
     <view class="level-badge">{{levelIndex + 1}}/{{levelCount}}</view>
@@ -22,6 +22,14 @@
 
   <!-- 预览环境加载不了分包时的降级提示，不影响答题 -->
   <view class="ctx-degraded" wx:if="{{degraded && !loading}}">当前环境题库简化模式 · 看中文释义选单词</view>
+
+  <!-- 学段筛选：全库 / 小学 / 初中 / 高中；从地图第5关进来时锁定为「本册」 -->
+  <view class="ctx-scope" wx:if="{{!started && !gameOver && !loading}}">
+    <text class="ctx-scope-cap">出题范围</text>
+    <view class="ctx-scope-pill {{stage === item.key && !scopeV ? 'on' : ''}}"
+          wx:for="{{stageOptions}}" wx:key="key" data-stage="{{item.key}}" bindtap="switchStage">{{item.name}}</view>
+    <view class="ctx-scope-pill on" wx:if="{{scopeV}}">本册 · {{scopeName}}</view>
+  </view>
 
   <!-- 未开始：先展示三张数据卡，进答题后沿用同一组卡 -->
   <view class="intro" wx:if="{{!started && !gameOver && !loading}}">
@@ -52,14 +60,21 @@
         <text class="speak-btn" bindtap="speakQuestion">🔊</text>
       </view>
       <text class="q-en">{{current.q}}</text>
-      <text class="q-cn" wx:if="{{feedback}}">{{current.meaning}}</text>
+      <!-- 音标是发音提示：答题阶段隐藏，答完后在原位置揭晓 -->
+      <text class="q-phonetic" wx:if="{{feedback && current.p}}">/{{current.p}}/</text>
     </view>
     <view class="option-list">
-      <view class="option opt-{{optColors[index]}} {{feedback === 'right' && item === current.answer ? 'opt-right' : ''}} {{feedback === 'wrong' && item === current.answer ? 'opt-wrong' : ''}}"
+      <view class="option opt-{{optColors[index]}} {{feedback && item === current.answer ? 'opt-right' : ''}} {{feedback === 'wrong' && item === wrongPick ? 'opt-wrong' : ''}}"
             wx:for="{{options}}" wx:key="*this" data-word="{{item}}" bindtap="tapOption">
         <view class="opt-badge">{{optLetters[index]}}</view>
         <text class="opt-text">{{item}}</text>
+        <text class="opt-mark opt-mark-wrong" wx:if="{{feedback === 'wrong' && item === wrongPick}}">✕</text>
+        <text class="opt-mark opt-mark-right" wx:elif="{{feedback && item === current.answer}}">✓</text>
       </view>
+    </view>
+    <view class="fb-actions" wx:if="{{feedback}}">
+      <view class="wc-open" bindtap="openWordCard">📖 查看词卡</view>
+      <view class="next-btn" bindtap="nextQuestion">下一题 →</view>
     </view>
     <view class="ctx-tip">看英文释义选词 · 答错会进错词本并排入复习</view>
   </block>
@@ -83,8 +98,46 @@
         <view class="ut-desc">回地图，点路线最后线头的金色宝箱开箱领取</view>
         <view class="ut-btn" bindtap="goUltimateChest">去开箱 →</view>
       </view>
+      <button class="ad-earn-btn" wx:if="{{!energyDoubled && sessionGain > 0}}" bindtap="doubleEnergyByAd">📺 看视频 · 本局能量翻倍</button>
       <button class="btn-primary result-btn" bindtap="nextLevel">下一关</button>
       <button class="result-btn ghost" bindtap="backHome">返回地图</button>
+    </view>
+  </view>
+
+  <!-- 星际词卡弹层：答完点「查看词卡」进入 -->
+  <view class="wc-mask" wx:if="{{detailOpen}}" bindtap="closeWordCard">
+    <view class="wc-card" catchtap="noop">
+      <view class="wc-close" bindtap="closeWordCard">✕</view>
+      <view class="wc-planet wc-planet-a">🌟</view>
+      <view class="wc-planet wc-planet-b">✨</view>
+      <view class="wc-title">星际单词探险</view>
+      <view class="wc-word">{{detail.w}}</view>
+      <view class="wc-phonetic" wx:if="{{detail.p}}">/{{detail.p}}/</view>
+      <view class="wc-section">
+        <view class="wc-section-title">📖 释义</view>
+        <view class="wc-cn">{{detail.cn}}</view>
+      </view>
+      <view class="wc-section" wx:if="{{detail.collocations.length}}">
+        <view class="wc-section-title">📖 高考固定搭配</view>
+        <view class="wc-coll" wx:for="{{detail.collocations}}" wx:key="en">
+          <text class="wc-coll-i">{{index + 1}}.</text>
+          <view class="wc-coll-body">
+            <view class="wc-coll-en">{{item.en}}</view>
+            <view class="wc-coll-cn">{{item.cn}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="wc-section" wx:if="{{detail.synonyms.length}}">
+        <view class="wc-section-title">🔁 近义词参考</view>
+        <view class="wc-syns">
+          <text class="wc-syn" wx:for="{{detail.synonyms}}" wx:key="*this">{{item}}</text>
+        </view>
+      </view>
+      <view class="wc-source">{{detail.source}}</view>
+      <view class="wc-actions">
+        <button class="wc-btn ghost" bindtap="addDetailToWrong">{{detailSaved ? '已加入错词本' : '加入错词本'}}</button>
+        <button class="wc-btn" bindtap="closeWordCardAndAdvance">下一题</button>
+      </view>
     </view>
   </view>
 
