@@ -98,6 +98,7 @@ Page({
   // 选义题
   tapOption(e) {
     if (this.data.feedback || this.data.currentQ.type !== 'choice') return;
+    if (!ui.answerGate()) return; // 连点/秒选节流：1 秒内不重复结算，防刷奖励
     const word = e.currentTarget.dataset.word;
     if (word === this.data.currentQ.answer) this.onRight();
     else { this.setData({ wrongPick: word }); this.onWrong(); }
@@ -134,6 +135,12 @@ Page({
     const typed = this.data.answer.map(function (a) { return a.ch; }).join('').toUpperCase();
     const target = this.data.currentQ.answer.replace(/[^a-zA-Z]/g, '').toUpperCase();
     if (typed.length !== target.length) return;
+    if (!ui.answerGate()) { // 连点节流：拼满但过快，退回最后一位字母，不结算
+      const last = this.data.answer[this.data.answer.length - 1];
+      const letters = this.data.letters.map(function (l) { return l.id === last.id ? Object.assign({}, l, { used: false }) : l; });
+      this.setData({ letters: letters, answer: this.data.answer.slice(0, -1) });
+      return;
+    }
     if (typed === target) this.onRight();
     else this.onWrong();
   },
