@@ -5,6 +5,7 @@
     <view class="hero-text">
       <text class="hero-title">真题语境关</text>
       <text class="hero-desc">读真题句子，选出空格里的词</text>
+      <text class="hero-audience">高考真题原句 · 适合高中</text>
     </view>
     <view class="level-badge" wx:if="{{started}}">{{idx + 1}}/{{total}}</view>
   </view>
