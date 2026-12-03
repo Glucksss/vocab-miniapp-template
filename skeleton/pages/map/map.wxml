@@ -49,7 +49,7 @@
         <view class="vol-trigger-icon">📖</view>
         <view class="vol-trigger-text">
           <text class="vol-trigger-cap">点击切换册次</text>
-          <text class="vol-trigger-name">{{volumes[activeVol-1].name}} · 4 单元</text>
+          <text class="vol-trigger-name">{{volName}} · {{unitCount}} 单元</text>
         </view>
       </view>
       <view class="vol-trigger-right">
@@ -60,14 +60,25 @@
       </view>
     </view>
     <view class="vol-panel" wx:if="{{volOpen}}">
-      <view class="vol-group" wx:for="{{volGroups}}" wx:key="title" wx:for-item="g">
-        <view class="vol-group-head"><text class="vol-group-title">{{g.title}}</text><text class="vol-group-hint">{{g.hint}}</text></view>
-        <view class="vol-group-items">
-          <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
-            <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+      <view class="vol-version-row">
+        <text class="vol-version-cap">教材版本</text>
+        <view class="vol-version-pill vol-version-current">译林版 · 当前</view>
+        <view class="vol-version-pill vol-version-plan">其他版本 · 规划中</view>
+        <text class="vol-version-tip">规划示例：人教版、沪教版等</text>
+      </view>
+      <view class="vol-tabs">
+        <view class="vol-tab {{activeVolTab === g.key ? 'vol-tab-on' : ''}}" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" data-tab="{{g.key}}" bindtap="switchVolTab">{{g.tabName}}</view>
+      </view>
+      <scroll-view class="vol-tab-body" scroll-y>
+        <view class="vol-group" wx:for="{{volGroups}}" wx:key="key" wx:for-item="g" wx:if="{{activeVolTab === g.key}}">
+          <view class="vol-group-head"><text class="vol-group-hint">{{g.hint}}</text></view>
+          <view class="vol-group-items">
+            <view class="vol-opt {{activeVol === sub.v ? 'vol-opt-on' : ''}} {{sub.special ? 'vol-opt-sp' : ''}}" wx:for="{{g.items}}" wx:key="v" wx:for-item="sub" data-v="{{sub.v}}" bindtap="switchVol">
+              <text class="vol-opt-name">{{sub.name}}</text><text class="vol-opt-check" wx:if="{{activeVol === sub.v}}">✓</text>
+            </view>
           </view>
         </view>
-      </view>
+      </scroll-view>
     </view>
   </view>
 
@@ -76,7 +87,7 @@
     <view class="map-frame">
     <view class="map-canvas">
       <!-- 单张浅色卡通背景：橙色路径已画进图里 -->
-      <image class="map-bg" src="/images/map/map_path_light.webp" mode="widthFix"></image>
+      <image class="map-bg" src="/images/map/map_path_light.jpg" mode="widthFix"></image>
 
       <!-- 4 个宝箱球：卡在两卡片中间的橙线上，点进去闯关拿对应档位宝箱 -->
       <view class="chest-ball cb-lv{{item.tier}}"
@@ -105,7 +116,7 @@
         <view class="card-body">
           <view class="card-title">第{{item.no}}关 · {{item.name}}</view>
           <view class="card-words" wx:if="{{!item.boss}}">{{item.words}} 词 · ⭐ {{item.stars}}/{{item.max}}</view>
-          <view class="card-words" wx:else>真题语境 · 综合挑战</view>
+          <view class="card-words" wx:else>{{item.desc}}</view>
           <view class="card-progress" wx:if="{{!item.boss}}">
             <view class="card-progress-fill" style="width: {{item.pct}}%"></view>
           </view>
@@ -122,7 +133,7 @@
 
   <!-- 宝箱球两态弹窗：闯关成功(已得奖励) / 闯关未成功(神秘礼物预告) -->
   <view class="chest-mask" wx:if="{{showChest && chestDlg}}" bindtap="closeChest">
-    <view class="chest-dlg" catchtap="">
+    <view class="chest-dlg" catchtap="noop">
       <view class="cd-head {{chestDlg.win ? '' : 'cd-head-lose'}}">
         <text class="cd-title">{{chestDlg.title}}</text>
       </view>
@@ -153,7 +164,7 @@
 
   <!-- 线头终极宝箱弹窗：锁定 / 已解锁待开 / 开箱成功 / 回看 四态 -->
   <view class="chest-mask" wx:if="{{showUltimate && ultimateDlg}}" bindtap="closeUltimate">
-    <view class="chest-dlg" catchtap="">
+    <view class="chest-dlg" catchtap="noop">
       <view class="cd-head {{ultimateDlg.win ? '' : 'cd-head-lose'}}">
         <text class="cd-title">{{ultimateDlg.title}}</text>
       </view>
@@ -168,7 +179,7 @@
           <!-- 未解锁：去打 BOSS 关 -->
           <view wx:if="{{ultimateDlg.state === 'locked'}}" class="cd-btn cd-btn-a" bindtap="ultimateGoBattle">
             <view class="cd-btn-icon">⚔️</view>
-            <text class="cd-btn-label">去打BOSS关</text>
+            <text class="cd-btn-label">{{ultimateDlg.battleLabel}}</text>
           </view>
           <!-- 已解锁待开：真正开箱 -->
           <view wx:elif="{{ultimateDlg.state === 'ready'}}" class="cd-btn cd-btn-a" bindtap="claimUltimateChest">
