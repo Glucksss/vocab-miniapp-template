@@ -82,7 +82,7 @@
     <view class="bar-track">
       <view class="bar-fill" style="width:{{pet.progress}}%;background:{{pet.color}}"></view>
     </view>
-    <text class="grow-tip">答对 +3 成长 · +1 能量　｜　答错不涨成长，收进错词本</text>
+    <text class="grow-tip">新词首对 +3 · 复习 +1 成长（每词每天算一次）｜ 答对 +1 能量，答错进错词本</text>
   </view>
 
   <!-- 喂食按钮 -->
